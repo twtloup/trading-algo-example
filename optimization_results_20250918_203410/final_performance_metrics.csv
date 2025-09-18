@@ -1,0 +1,2 @@
+total_trades,total_pnl,win_rate,avg_win,avg_loss,profit_factor,max_drawdown,max_consecutive_losses,sharpe_ratio,sortino_ratio,calmar_ratio,target_rate,stop_rate,eod_rate,eleven_am_rate,avg_pnl_per_trade
+576,12758.465000000017,49.47916666666667,58.974757894736896,-13.915261168384875,4.150750949352011,105.0,7,4.543983176582228,108.90493263820709,53.1602708333334,43.57638888888889,56.423611111111114,0.0,100.0,22.15011284722225
