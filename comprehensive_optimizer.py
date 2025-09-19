@@ -620,12 +620,19 @@ class ComprehensiveKrautGapOptimizer:
 
         return None
 
-    def calculate_comprehensive_metrics(self, trades_df: pd.DataFrame) -> Dict:
+    def calculate_comprehensive_metrics(self, trades_data) -> Dict:
         """
         Calculate professional-grade risk metrics
         """
-        if trades_df.empty:
-            return self._empty_metrics()
+        # Handle both list and DataFrame inputs
+        if isinstance(trades_data, list):
+            if len(trades_data) == 0:
+                return self._empty_metrics()
+            trades_df = pd.DataFrame(trades_data)
+        else:
+            trades_df = trades_data
+            if trades_df.empty:
+                return self._empty_metrics()
 
         # Basic calculations
         total_trades = len(trades_df)
