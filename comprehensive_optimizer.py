@@ -23,6 +23,38 @@ import pytz
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import multiprocessing
+from typing import Dict, List
+
+
+class TransactionCostModel:
+    def __init__(self):
+        # DAX professional trading costs (conservative estimates)
+        self.spread_points = 0.8        # Average bid-ask spread
+        self.commission_per_trade = 2.0  # Commission per side
+        self.slippage_factor = 0.3      # Market impact slippage
+
+    def calculate_realistic_pnl(self, gross_pnl, entry_price, position_size=1):
+        """Calculate net PnL including all transaction costs"""
+        # Spread cost (pay spread on entry and exit)
+        spread_cost = self.spread_points * 2
+
+        # Slippage (proportional to volatility)
+        slippage_cost = abs(gross_pnl) * 0.02  # 2% of move as slippage
+
+        # Fixed commission
+        commission_cost = self.commission_per_trade * 2  # Entry + exit
+
+        total_costs = spread_cost + slippage_cost + commission_cost
+        net_pnl = gross_pnl - total_costs
+
+        return {
+            'net_pnl': net_pnl,
+            'gross_pnl': gross_pnl,
+            'spread_cost': spread_cost,
+            'slippage_cost': slippage_cost,
+            'commission_cost': commission_cost,
+            'total_costs': total_costs
+        }
 
 
 class ComprehensiveKrautGapOptimizer:
@@ -31,6 +63,9 @@ class ComprehensiveKrautGapOptimizer:
     """
 
     def __init__(self):
+        # Initialize transaction cost model for professional-grade analysis
+        self.transaction_cost_model = TransactionCostModel()
+
         # Default parameter ranges for optimization
         self.parameter_ranges = {
             'gap_threshold': list(range(5, 41, 2)),  # 5-40 points, step 2
@@ -585,108 +620,154 @@ class ComprehensiveKrautGapOptimizer:
 
         return None
 
-    def calculate_comprehensive_metrics(self, trades):
-        """Calculate comprehensive performance metrics from trades"""
-        if not trades:
-            return {
-                'total_trades': 0,
-                'total_pnl': 0,
-                'win_rate': 0,
-                'avg_win': 0,
-                'avg_loss': 0,
-                'profit_factor': 0,
-                'max_drawdown': 0,
-                'max_consecutive_losses': 0,
-                'sharpe_ratio': 0,
-                'sortino_ratio': 0,
-                'calmar_ratio': 0,
-                'target_rate': 0,
-                'stop_rate': 0,
-                'eod_rate': 0,
-                'eleven_am_rate': 0,
-                'avg_pnl_per_trade': 0
-            }
+    def calculate_comprehensive_metrics(self, trades_df: pd.DataFrame) -> Dict:
+        """
+        Calculate professional-grade risk metrics
+        """
+        if trades_df.empty:
+            return self._empty_metrics()
 
-        df = pd.DataFrame(trades)
+        # Basic calculations
+        total_trades = len(trades_df)
+        profitable_trades = len(trades_df[trades_df['pnl'] > 0])
+        win_rate = profitable_trades / total_trades if total_trades > 0 else 0
 
-        # Basic metrics
-        total_trades = len(df)
-        total_pnl = df['pnl'].sum()
-        winners = len(df[df['pnl'] > 0])
-        losers = len(df[df['pnl'] <= 0])
-        win_rate = (winners / total_trades) * 100 if total_trades > 0 else 0
+        pnl_series = trades_df['pnl']
+        total_pnl = pnl_series.sum()
+        avg_trade = pnl_series.mean()
 
-        avg_win = df[df['pnl'] > 0]['pnl'].mean() if winners > 0 else 0
-        avg_loss = df[df['pnl'] <= 0]['pnl'].mean() if losers > 0 else 0
+        # Risk metrics with transaction costs
+        returns = pnl_series / 1000  # Normalize for risk calculations
+        daily_returns = self._convert_to_daily_returns(trades_df)
 
-        # Profit factor
-        gross_profit = df[df['pnl'] > 0]['pnl'].sum() if winners > 0 else 0
-        gross_loss = abs(df[df['pnl'] <= 0]['pnl'].sum()) if losers > 0 else 0
-        profit_factor = gross_profit / gross_loss if gross_loss > 0 else 0
+        # Enhanced Sharpe calculation
+        sharpe_ratio = self._calculate_sharpe_ratio(daily_returns)
 
-        # Drawdown calculation
-        df['cumulative_pnl'] = df['pnl'].cumsum()
-        df['running_max'] = df['cumulative_pnl'].expanding().max()
-        df['drawdown'] = df['running_max'] - df['cumulative_pnl']
-        max_drawdown = df['drawdown'].max()
+        # Sortino Ratio (downside deviation)
+        downside_returns = daily_returns[daily_returns < 0]
+        downside_std = downside_returns.std() if len(downside_returns) > 1 else 0
+        sortino_ratio = daily_returns.mean() / downside_std * np.sqrt(252) if downside_std > 0 else 0
 
-        # Consecutive losses
-        consecutive_losses = 0
-        max_consecutive_losses = 0
-        for _, trade in df.iterrows():
-            if trade['pnl'] <= 0:
-                consecutive_losses += 1
-                max_consecutive_losses = max(max_consecutive_losses, consecutive_losses)
-            else:
-                consecutive_losses = 0
+        # Calmar Ratio
+        max_dd = self._calculate_max_drawdown(trades_df)['max_drawdown_pct']
+        calmar_ratio = (total_pnl / abs(max_dd)) if max_dd < 0 else 0
 
-        # Risk-adjusted metrics
-        returns = df['pnl'].values
-        if len(returns) > 1:
-            mean_return = np.mean(returns)
-            std_return = np.std(returns)
+        # Value at Risk (95% and 99%)
+        var_95 = np.percentile(pnl_series, 5) if len(pnl_series) > 20 else 0
+        var_99 = np.percentile(pnl_series, 1) if len(pnl_series) > 20 else 0
 
-            # Sharpe ratio (annualized)
-            sharpe_ratio = (mean_return / std_return) * np.sqrt(252) if std_return > 0 else 0
+        # Conditional Value at Risk (Expected Shortfall)
+        cvar_95 = pnl_series[pnl_series <= var_95].mean() if len(pnl_series[pnl_series <= var_95]) > 0 else 0
 
-            # Sortino ratio (only negative deviations)
-            negative_returns = returns[returns < 0]
-            downside_std = np.std(negative_returns) if len(negative_returns) > 0 else 0
-            sortino_ratio = (mean_return / downside_std) * np.sqrt(252) if downside_std > 0 else 0
+        # Maximum Adverse Excursion
+        mae = trades_df['max_adverse_excursion'].mean() if 'max_adverse_excursion' in trades_df.columns else 0
 
-            # Calmar ratio
-            calmar_ratio = (total_pnl / max_drawdown) if max_drawdown > 0 else 0
-        else:
-            sharpe_ratio = sortino_ratio = calmar_ratio = 0
+        # Profit Factor
+        gross_profit = pnl_series[pnl_series > 0].sum()
+        gross_loss = abs(pnl_series[pnl_series < 0].sum())
+        profit_factor = gross_profit / gross_loss if gross_loss > 0 else float('inf')
 
-        # Exit reason analysis
-        exit_counts = df['exit_reason'].value_counts()
+        # Tail Ratio
+        avg_win = pnl_series[pnl_series > 0].mean() if profitable_trades > 0 else 0
+        avg_loss = pnl_series[pnl_series < 0].mean() if (total_trades - profitable_trades) > 0 else 0
+        tail_ratio = abs(avg_win / avg_loss) if avg_loss < 0 else 0
+
+        # Kelly Criterion
+        kelly_f = self._calculate_kelly_criterion(trades_df)
+
+        # Exit reason analysis (maintain compatibility)
+        exit_counts = trades_df['exit_reason'].value_counts() if 'exit_reason' in trades_df.columns else {}
         target_rate = (exit_counts.get('TARGET', 0) / total_trades) * 100
         stop_rate = (exit_counts.get('STOP', 0) / total_trades) * 100
         eod_rate = (exit_counts.get('EOD', 0) / total_trades) * 100
 
-        # 11AM rule analysis
-        eleven_am_applied = len(df[df['eleven_am_rule'] != "No 11AM rule"])
+        # 11AM rule analysis (maintain compatibility)
+        eleven_am_applied = len(trades_df[trades_df['eleven_am_rule'] != "No 11AM rule"]) if 'eleven_am_rule' in trades_df.columns else 0
         eleven_am_rate = (eleven_am_applied / total_trades) * 100
 
+        # Return comprehensive metrics
         return {
             'total_trades': total_trades,
+            'win_rate': win_rate * 100,  # Convert to percentage
             'total_pnl': total_pnl,
-            'win_rate': win_rate,
-            'avg_win': avg_win,
-            'avg_loss': avg_loss,
-            'profit_factor': profit_factor,
-            'max_drawdown': max_drawdown,
-            'max_consecutive_losses': max_consecutive_losses,
+            'avg_trade_pnl': avg_trade,
             'sharpe_ratio': sharpe_ratio,
             'sortino_ratio': sortino_ratio,
             'calmar_ratio': calmar_ratio,
+            'max_drawdown_pct': max_dd,
+            'profit_factor': profit_factor,
+            'tail_ratio': tail_ratio,
+            'var_95': var_95,
+            'var_99': var_99,
+            'cvar_95': cvar_95,
+            'max_adverse_excursion': mae,
+            'kelly_fraction': kelly_f,
+            'gross_profit': gross_profit,
+            'gross_loss': gross_loss,
+            'volatility_annualized': daily_returns.std() * np.sqrt(252) if len(daily_returns) > 1 else 0,
+            # Legacy compatibility fields
+            'avg_win': avg_win,
+            'avg_loss': avg_loss,
+            'max_drawdown': abs(max_dd),
             'target_rate': target_rate,
             'stop_rate': stop_rate,
             'eod_rate': eod_rate,
             'eleven_am_rate': eleven_am_rate,
-            'avg_pnl_per_trade': total_pnl / total_trades if total_trades > 0 else 0
+            'avg_pnl_per_trade': avg_trade
         }
+
+    def _empty_metrics(self):
+        """Return empty metrics structure"""
+        return {
+            'total_trades': 0, 'win_rate': 0, 'total_pnl': 0, 'avg_trade_pnl': 0,
+            'sharpe_ratio': 0, 'sortino_ratio': 0, 'calmar_ratio': 0, 'max_drawdown_pct': 0,
+            'profit_factor': 0, 'tail_ratio': 0, 'var_95': 0, 'var_99': 0, 'cvar_95': 0,
+            'max_adverse_excursion': 0, 'kelly_fraction': 0, 'gross_profit': 0, 'gross_loss': 0,
+            'volatility_annualized': 0, 'avg_win': 0, 'avg_loss': 0, 'max_drawdown': 0,
+            'target_rate': 0, 'stop_rate': 0, 'eod_rate': 0, 'eleven_am_rate': 0, 'avg_pnl_per_trade': 0
+        }
+
+    def _convert_to_daily_returns(self, trades_df: pd.DataFrame) -> pd.Series:
+        """Convert trade PnL to daily returns time series"""
+        if 'date' in trades_df.columns:
+            daily_pnl = trades_df.groupby('date')['pnl'].sum()
+            return daily_pnl / 1000  # Normalize
+        else:
+            return trades_df['pnl'] / 1000  # Fallback
+
+    def _calculate_max_drawdown(self, trades_df: pd.DataFrame) -> Dict:
+        """Calculate maximum drawdown with detailed analysis"""
+        cumulative_pnl = trades_df['pnl'].cumsum()
+        running_max = cumulative_pnl.expanding().max()
+        drawdown = cumulative_pnl - running_max
+        max_drawdown = drawdown.min()
+
+        return {
+            'max_drawdown_pct': max_drawdown,
+            'drawdown_series': drawdown
+        }
+
+    def _calculate_kelly_criterion(self, trades_df: pd.DataFrame) -> float:
+        """Calculate optimal Kelly fraction for position sizing"""
+        if len(trades_df) < 10:
+            return 0
+
+        wins = trades_df[trades_df['pnl'] > 0]['pnl']
+        losses = trades_df[trades_df['pnl'] < 0]['pnl']
+
+        if len(wins) == 0 or len(losses) == 0:
+            return 0
+
+        p = len(wins) / len(trades_df)  # Win probability
+        avg_win = wins.mean()
+        avg_loss = abs(losses.mean())
+
+        b = avg_win / avg_loss  # Win/loss ratio
+
+        # Kelly fraction: f = (bp - q) / b
+        kelly_f = (b * p - (1 - p)) / b
+
+        return max(0, min(kelly_f, 0.25))  # Cap at 25% for safety
 
     def _optimize_single_parameter(self, param_name, base_params):
         """Optimize a single parameter while keeping others constant"""

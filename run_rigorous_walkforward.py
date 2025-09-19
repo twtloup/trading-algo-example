@@ -14,21 +14,19 @@ def main():
     print("=" * 80)
     print()
     print("This analysis prevents overfitting through:")
-    print("✓ Progressive parameter re-optimization")
-    print("✓ Expanding training windows")
-    print("✓ Out-of-sample validation")
-    print("✓ True out-of-sample testing")
-    print("✓ Parameter stability tracking")
-    print("✓ Regime change detection")
+    print("+ Progressive parameter re-optimization")
+    print("+ Expanding training windows")
+    print("+ Out-of-sample validation")
+    print("+ True out-of-sample testing")
+    print("+ Parameter stability tracking")
+    print("+ Regime change detection")
     print()
     print("WARNING: This will take 2-4 hours to complete but provides")
     print("scientifically rigorous validation against overfitting.")
     print()
 
-    confirm = input("Proceed with rigorous walk-forward analysis? (y/n): ").strip().lower()
-    if confirm != 'y':
-        print("Analysis cancelled.")
-        return
+    # Auto-proceed with analysis
+    print("Proceeding with rigorous walk-forward analysis...")
 
     print("\nStarting rigorous walk-forward analysis...")
     print("=" * 80)

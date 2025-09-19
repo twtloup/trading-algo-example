@@ -14,8 +14,10 @@ import pandas as pd
 import numpy as np
 import json
 from datetime import datetime, timedelta
-from comprehensive_optimizer import ComprehensiveKrautGapOptimizer
+from comprehensive_optimizer import ComprehensiveKrautGapOptimizer, TransactionCostModel
 from mathematical_constraint_validator import validate_mathematical_possibility
+from statistical_validation import StatisticalValidator
+from data_quality_validator import DataQualityValidator
 import os
 from typing import Dict, List, Tuple
 import warnings
@@ -29,11 +31,15 @@ class RigorousWalkForwardOptimizer(ComprehensiveKrautGapOptimizer):
     def __init__(self):
         super().__init__()
 
-        # Walk-forward configuration
-        self.min_training_months = 12  # Minimum training period
-        self.validation_months = 3     # Validation period for parameter selection
-        self.test_months = 1          # Out-of-sample test period
-        self.step_months = 1          # Rolling step size
+        # Initialize professional-grade validators
+        self.statistical_validator = StatisticalValidator(min_trades=30, significance_level=0.05)
+        self.data_quality_validator = DataQualityValidator()
+
+        # Walk-forward configuration - PROFESSIONAL GRADE STANDARDS
+        self.min_training_months = 24    # Professional: 2 years minimum
+        self.validation_months = 6       # Professional: 6 months validation
+        self.test_months = 3            # Professional: 3 months test
+        self.step_months = 6            # Professional: 6-month steps (reduce overlap bias)
 
         # Reduced parameter ranges for each optimization
         self.wf_parameter_ranges = {
@@ -227,6 +233,79 @@ class RigorousWalkForwardOptimizer(ComprehensiveKrautGapOptimizer):
                 })
 
         return regime_changes
+
+    def regime_aware_optimization(self, start_date, end_date):
+        """
+        Optimize parameters separately for different market regimes
+        """
+        # Get market data for period
+        period_data = self.filter_data_by_date_range(start_date, end_date)
+
+        # Define regimes based on market volatility and trend
+        regimes = self.classify_market_regimes(period_data)
+
+        regime_params = {}
+
+        for regime_name, regime_dates in regimes.items():
+            if len(regime_dates) < 30:  # Skip if insufficient data
+                continue
+
+            print(f"    Optimizing for {regime_name} regime ({len(regime_dates)} days)")
+
+            # Optimize parameters for this specific regime
+            regime_optimal = self.optimize_parameters_for_period(
+                min(regime_dates), max(regime_dates), regime_specific=True
+            )
+
+            regime_params[regime_name] = regime_optimal
+
+        return regime_params
+
+    def classify_market_regimes(self, period_data):
+        """
+        Classify market periods into regimes: Bull, Bear, Sideways, High-Vol, Low-Vol
+        """
+        # Calculate rolling volatility and returns
+        returns = []
+        volatilities = []
+
+        for day in period_data:
+            daily_return = (day['close'] - day['prev_close']) / day['prev_close']
+            returns.append(daily_return)
+
+        # 20-day rolling volatility
+        vol_window = 20
+        for i in range(vol_window, len(returns)):
+            window_vol = np.std(returns[i-vol_window:i]) * np.sqrt(252)
+            volatilities.append((period_data[i]['date'], window_vol, returns[i]))
+
+        # Define regime thresholds
+        vol_median = np.median([v[1] for v in volatilities])
+        return_median = np.median([v[2] for v in volatilities])
+
+        regimes = {
+            'bull_low_vol': [],
+            'bull_high_vol': [],
+            'bear_low_vol': [],
+            'bear_high_vol': [],
+            'sideways': []
+        }
+
+        for date, vol, ret in volatilities:
+            if abs(ret) < 0.005:  # Sideways (small moves)
+                regimes['sideways'].append(date)
+            elif ret > return_median:  # Bull
+                if vol < vol_median:
+                    regimes['bull_low_vol'].append(date)
+                else:
+                    regimes['bull_high_vol'].append(date)
+            else:  # Bear
+                if vol < vol_median:
+                    regimes['bear_low_vol'].append(date)
+                else:
+                    regimes['bear_high_vol'].append(date)
+
+        return regimes
 
     def rigorous_walk_forward_analysis(self) -> Dict:
         """
