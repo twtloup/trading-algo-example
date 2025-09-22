@@ -16,16 +16,18 @@ def validate_mathematical_possibility(params):
         (is_possible, reason)
     """
 
-    # Mathematical Constraint 1: 11AM loss threshold must be reachable
+    # Mathematical Constraint 1: 11AM loss threshold must be reachable (if present)
     # The loss threshold must be <= stop loss, otherwise the trade will be stopped
     # BEFORE the 11AM rule can trigger
-    if params['eleven_am_loss_threshold'] > params['initial_stop_loss']:
-        return False, f"11AM loss threshold ({params['eleven_am_loss_threshold']}) exceeds stop loss ({params['initial_stop_loss']}) - rule can never trigger"
+    if 'eleven_am_loss_threshold' in params:
+        if params['eleven_am_loss_threshold'] > params['initial_stop_loss']:
+            return False, f"11AM loss threshold ({params['eleven_am_loss_threshold']}) exceeds stop loss ({params['initial_stop_loss']}) - rule can never trigger"
 
-    # Mathematical Constraint 2: 11AM tight stop must be implementable
+    # Mathematical Constraint 2: 11AM tight stop must be implementable (if present)
     # Can't "tighten" a stop to be wider than the original stop
-    if params['eleven_am_tight_stop'] > params['initial_stop_loss']:
-        return False, f"11AM tight stop ({params['eleven_am_tight_stop']}) exceeds initial stop loss ({params['initial_stop_loss']}) - cannot tighten to wider stop"
+    if 'eleven_am_tight_stop' in params:
+        if params['eleven_am_tight_stop'] > params['initial_stop_loss']:
+            return False, f"11AM tight stop ({params['eleven_am_tight_stop']}) exceeds initial stop loss ({params['initial_stop_loss']}) - cannot tighten to wider stop"
 
     # All other combinations are mathematically possible - let optimizer decide what's profitable
     return True, "Mathematically possible"

@@ -1,0 +1,19 @@
+{
+  "best_parameters": {
+    "gap_threshold": 50,
+    "entry_offset": 8,
+    "target_offset": 2,
+    "initial_stop_loss": 25
+  },
+  "performance": {
+    "sharpe_ratio": -0.11065969279090909,
+    "total_pnl": -129.87999999999556,
+    "num_trades": 433
+  },
+  "optimization_info": {
+    "total_combinations": 1152,
+    "total_time_minutes": 0.22606099446614583,
+    "cpu_cores_used": 12,
+    "data_source": "REAL_5MIN_DAX_ONLY_OPTIMIZED"
+  }
+}

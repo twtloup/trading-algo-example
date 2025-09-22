@@ -1,0 +1,16 @@
+metric,value
+Total Combinations Tested,1152
+Best Sharpe Ratio,-0.11065969279090909
+Worst Sharpe Ratio,-5.148919344916465
+Average Sharpe Ratio,-1.5569309231458122
+Median Sharpe Ratio,-1.4569890308314934
+Sharpe Ratio Std Dev,0.6786439919002536
+Best Total PnL,-129.87999999999556
+Worst Total PnL,-9543.722999999944
+Average Total PnL,-3359.0331532117775
+Positive PnL Combinations,0
+Positive PnL Rate (%),0.0
+Average Trades per Combination,602.1458333333334
+Max Trades in Combination,762
+Min Trades in Combination,428
+Data Source,REAL_5MIN_DAX_DATA_ONLY

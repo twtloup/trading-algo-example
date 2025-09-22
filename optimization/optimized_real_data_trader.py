@@ -17,9 +17,7 @@ import multiprocessing as mp
 import json
 import pickle
 
-# Global variables for multiprocessing
-daily_data_global = None
-intraday_data_global = None
+# Real market data optimization using actual 5-minute DAX data
 
 def load_and_preprocess_all_data():
     """
@@ -331,11 +329,11 @@ def simulate_trade_execution(day_data, intraday_data, parameters):
 
     return None
 
-def backtest_parameters_optimized(params_chunk):
+def backtest_parameters_optimized(params_data):
     """
-    Optimized parameter backtesting using global data
+    Optimized parameter backtesting - receives data directly
     """
-    global daily_data_global, intraday_data_global
+    params_chunk, daily_data, intraday_data = params_data
 
     results = []
 
@@ -343,8 +341,8 @@ def backtest_parameters_optimized(params_chunk):
         trades = []
 
         # Run backtest on each trading day
-        for day_data in daily_data_global:
-            trade = simulate_trade_execution(day_data, intraday_data_global, parameters)
+        for day_data in daily_data:
+            trade = simulate_trade_execution(day_data, intraday_data, parameters)
             if trade:
                 trades.append(trade)
 
@@ -371,16 +369,14 @@ def run_optimized_optimization():
     """
     Run optimized institutional optimization
     """
-    global daily_data_global, intraday_data_global
-
     print("\n" + "="*60)
     print("OPTIMIZED REAL MARKET DATA OPTIMIZATION")
     print("="*60)
 
     # Load and preprocess data once
-    daily_data_global, intraday_data_global = load_and_preprocess_all_data()
+    daily_data, intraday_data = load_and_preprocess_all_data()
 
-    if not daily_data_global:
+    if not daily_data:
         print("ERROR: No data available")
         return
 
@@ -417,13 +413,16 @@ def run_optimized_optimization():
 
     print(f"Processing in {len(param_chunks)} chunks")
 
+    # Prepare data for multiprocessing
+    chunk_data = [(chunk, daily_data, intraday_data) for chunk in param_chunks]
+
     # Run optimization
     start_time = time.time()
     print(f"Starting optimization at {datetime.now().strftime('%H:%M:%S')}...")
 
     all_results = []
     with ProcessPoolExecutor(max_workers=cpu_cores) as executor:
-        chunk_results = list(executor.map(backtest_parameters_optimized, param_chunks))
+        chunk_results = list(executor.map(backtest_parameters_optimized, chunk_data))
 
     # Flatten results
     for chunk_result in chunk_results:
