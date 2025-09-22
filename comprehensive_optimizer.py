@@ -776,6 +776,12 @@ class ComprehensiveKrautGapOptimizer:
 
         return max(0, min(kelly_f, 0.25))  # Cap at 25% for safety
 
+    def _calculate_sharpe_ratio(self, returns: pd.Series) -> float:
+        """Calculate annualized Sharpe ratio"""
+        if len(returns) == 0 or returns.std() == 0:
+            return 0.0
+        return (returns.mean() / returns.std()) * np.sqrt(252)
+
     def _optimize_single_parameter(self, param_name, base_params):
         """Optimize a single parameter while keeping others constant"""
         results = []

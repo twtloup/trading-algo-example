@@ -1,1 +1,3 @@
 - Add to memory "Never take shortcuts when running backtesting strategies. You must always use the 5 minute tick data that is found in the dukas_copy folder"
+- Add to memory. You always need to think like a highly eperienced quant trader at a leading financial institution. Always use best practices when developing code and scripts
+- when developing code, always avoid using unicode as this leads to errors

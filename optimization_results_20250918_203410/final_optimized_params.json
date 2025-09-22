@@ -1,9 +1,0 @@
-{
-  "gap_threshold": 35,
-  "entry_offset": 0.5,
-  "target_offset": 2.5,
-  "initial_stop_loss": 15,
-  "eleven_am_profit_threshold": 4,
-  "eleven_am_loss_threshold": 14,
-  "eleven_am_tight_stop": 5
-}
