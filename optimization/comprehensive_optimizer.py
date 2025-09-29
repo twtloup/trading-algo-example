@@ -28,11 +28,54 @@ import psutil
 import threading
 from queue import Queue
 import logging
+import json
 
 
 # =============================================================================
 # STANDALONE FUNCTIONS FOR MULTIPROCESSING (Windows compatible)
 # =============================================================================
+
+def serialize_trade_data(trades):
+    """
+    Convert trade data to a JSON-serializable format for CSV storage
+    """
+    if not trades:
+        return "[]"
+
+    serialized_trades = []
+    for trade in trades:
+        serialized_trade = {}
+        for key, value in trade.items():
+            if isinstance(value, (pd.Timestamp, datetime, date)):
+                # Handle both date and datetime objects
+                if hasattr(value, 'strftime'):
+                    if 'time' in key.lower():
+                        serialized_trade[key] = value.strftime('%Y-%m-%d %H:%M:%S')
+                    else:
+                        serialized_trade[key] = value.strftime('%Y-%m-%d')
+                else:
+                    serialized_trade[key] = str(value)
+            elif isinstance(value, (np.float32, np.float64, np.int32, np.int64)):
+                serialized_trade[key] = float(value) if 'float' in str(type(value)) else int(value)
+            elif hasattr(value, 'item'):  # NumPy scalar
+                serialized_trade[key] = value.item()
+            else:
+                serialized_trade[key] = value
+        serialized_trades.append(serialized_trade)
+
+    return json.dumps(serialized_trades)
+
+def deserialize_trade_data(trade_data_str):
+    """
+    Convert JSON string back to trade data list
+    """
+    if not trade_data_str or trade_data_str == "[]":
+        return []
+
+    try:
+        return json.loads(trade_data_str)
+    except (json.JSONDecodeError, TypeError):
+        return []
 
 def standalone_backtest_chunk(chunk_data):
     """
@@ -41,7 +84,7 @@ def standalone_backtest_chunk(chunk_data):
     param_chunk, start_date_str, end_date_str = chunk_data
 
     # Create optimizer instance in this process
-    optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False)
+    optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False, create_results_dir=False)
 
     # Convert dates
     start_date = pd.to_datetime(start_date_str) if start_date_str else None
@@ -67,7 +110,7 @@ def standalone_monte_carlo_chunk(chunk_data):
     base_params, n_simulations, chunk_id = chunk_data
 
     # Create optimizer instance in this process
-    optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False)
+    optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False, create_results_dir=False)
 
     np.random.seed(chunk_id * 1000)
     results = []
@@ -103,7 +146,7 @@ def standalone_walk_forward_chunk(period_data):
         test_end = pd.to_datetime(test_end_str)
 
         # Create optimizer instance in this process
-        optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False)
+        optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False, create_results_dir=False)
 
         # OPTIMIZE on training data (3 years)
         best_params = optimizer.optimize_on_period(train_start, train_end)
@@ -112,13 +155,19 @@ def standalone_walk_forward_chunk(period_data):
         test_trades = optimizer.backtest_strategy_enhanced(best_params, test_start, test_end)
         test_metrics = optimizer.calculate_comprehensive_metrics(test_trades)
 
+        # Add period identification to each trade for realistic compilation
+        for trade in test_trades:
+            trade['walk_forward_period'] = f"{train_start.date()} to {train_end.date()}"
+            trade['test_period'] = f"{test_start.date()} to {test_end.date()}"
+
         return {
             'train_period': f"{train_start.date()} to {train_end.date()}",
             'test_period': f"{test_start.date()} to {test_end.date()}",
-            'parameters': best_params,  # Direct use of optimized params
-            'test_sharpe': test_metrics['sharpe_ratio'],
-            'test_pnl': test_metrics['total_pnl'],
-            'test_trades': test_metrics['total_trades']
+            'parameters': str(best_params),  # Convert to string for CSV compatibility
+            'test_sharpe': float(test_metrics['sharpe_ratio']),  # Ensure proper float type
+            'test_pnl': float(test_metrics['total_pnl']),  # Ensure proper float type
+            'test_trades_count': int(test_metrics['total_trades']),  # Ensure proper int type
+            'test_trades_data': serialize_trade_data(test_trades)  # Properly serialize trade data
         }
     except Exception:
         return None
@@ -129,7 +178,7 @@ class ComprehensiveKrautGapOptimizer:
     Comprehensive optimizer for the Kraut Gap DAX trading strategy
     """
 
-    def __init__(self, sample_mode=False, sample_months=6, max_workers=None, enable_progress_tracking=True):
+    def __init__(self, sample_mode=False, sample_months=6, max_workers=None, enable_progress_tracking=True, create_results_dir=True):
         """
         Initialize optimizer
 
@@ -138,6 +187,7 @@ class ComprehensiveKrautGapOptimizer:
             sample_months (int): Number of months to load in sample mode
             max_workers (int): Maximum number of CPU cores to use (None = auto-detect)
             enable_progress_tracking (bool): Enable real-time progress tracking
+            create_results_dir (bool): If True, create results directory and logging (False for worker processes)
         """
         self.sample_mode = sample_mode
         self.sample_months = sample_months
@@ -154,14 +204,14 @@ class ComprehensiveKrautGapOptimizer:
         self.progress_queue = Queue() if enable_progress_tracking else None
         self.progress_thread = None
 
-        print(f"Performance Configuration:")
-        print(f"  CPU cores available: {self.cpu_count}")
-        print(f"  CPU cores to use: {self.max_workers}")
-        print(f"  Available memory: {self.available_memory_gb:.1f} GB")
-        print(f"  Progress tracking: {'Enabled' if enable_progress_tracking else 'Disabled'}")
-        print(f"  Sample mode: {'Yes' if sample_mode else 'No'}")
+        logging.info("Performance Configuration:")
+        logging.info(f"  CPU cores available: {self.cpu_count}")
+        logging.info(f"  CPU cores to use: {self.max_workers}")
+        logging.info(f"  Available memory: {self.available_memory_gb:.1f} GB")
+        logging.info(f"  Progress tracking: {'Enabled' if enable_progress_tracking else 'Disabled'}")
+        logging.info(f"  Sample mode: {'Yes' if sample_mode else 'No'}")
         if sample_mode:
-            print(f"  Sample period: {sample_months} months")
+            logging.info(f"  Sample period: {sample_months} months")
 
         # Optimized parameter ranges (removed 11AM rules as requested)
         self.parameter_ranges = {
@@ -197,20 +247,35 @@ class ComprehensiveKrautGapOptimizer:
             date(2025, 12, 25), date(2025, 12, 26), date(2025, 12, 31),
         ]
 
-        # Create results directory
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.results_dir = f"optimization_results_{timestamp}"
-        os.makedirs(self.results_dir, exist_ok=True)
+        # Only create results directory and logging for main process
+        if create_results_dir:
+            # Create results directory
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            self.results_dir = f"optimization_results_{timestamp}"
+            os.makedirs(self.results_dir, exist_ok=True)
 
-        # Setup logging
-        logging.basicConfig(
-            level=logging.INFO,
-            format='%(asctime)s - %(levelname)s - %(message)s',
-            handlers=[
-                logging.FileHandler(f"{self.results_dir}/optimization.log"),
-                logging.StreamHandler()
-            ]
-        )
+            # Setup logging - force configuration
+            # Clear any existing handlers to ensure our setup works
+            logger = logging.getLogger()
+            logger.handlers.clear()
+
+            # Configure logging with both file and console output
+            logging.basicConfig(
+                level=logging.INFO,
+                format='%(asctime)s - %(levelname)s - %(message)s',
+                handlers=[
+                    logging.FileHandler(f"{self.results_dir}/optimization.log"),
+                    logging.StreamHandler()
+                ],
+                force=True  # Force reconfiguration
+            )
+
+            # Test logging setup
+            logging.info("=== OPTIMIZATION LOGGING INITIALIZED ===")
+            logging.info(f"Log file: {self.results_dir}/optimization.log")
+        else:
+            # Worker process - no results directory or logging setup
+            self.results_dir = None
 
         # Load market data once
         self.bid_data = None
@@ -221,9 +286,9 @@ class ComprehensiveKrautGapOptimizer:
     def _load_market_data(self):
         """Load and preprocess market data with optimizations"""
         if self.sample_mode:
-            print(f"Loading market data (SAMPLE MODE - {self.sample_months} months)...")
+            logging.info(f"Loading market data (SAMPLE MODE - {self.sample_months} months)...")
         else:
-            print("Loading market data (FULL DATASET)...")
+            logging.info("Loading market data (FULL DATASET)...")
 
         try:
             # Determine how much data to load
@@ -233,7 +298,7 @@ class ComprehensiveKrautGapOptimizer:
                 # But filtered to trading hours, so roughly 104 candles per day * 21 trading days
                 approx_rows_per_month = 104 * 21
                 sample_rows = approx_rows_per_month * self.sample_months
-                print(f"  Loading approximately {sample_rows} rows per file (sample mode)")
+                logging.info(f"  Loading approximately {sample_rows} rows per file (sample mode)")
 
                 # Load sample data using smart filtering
                 self.bid_data = self._load_filtered_csv(
@@ -247,29 +312,29 @@ class ComprehensiveKrautGapOptimizer:
                 )
             else:
                 # Load full dataset using smart filtering
-                print("  Loading BID data...")
+                logging.info("  Loading BID data...")
                 self.bid_data = self._load_filtered_csv(
                     "../dukas_copy/DEU.IDXEUR_Candlestick_5_M_BID_2021-2025.csv"
                 )
 
-                print("  Loading ASK data...")
+                logging.info("  Loading ASK data...")
                 self.ask_data = self._load_filtered_csv(
                     "../dukas_copy/DEU.IDXEUR_Candlestick_5_M_ASK_2021-2025.csv"
                 )
 
-            print(f"  Loaded {len(self.bid_data)} BID records and {len(self.ask_data)} ASK records (pre-filtered)")
-            print(f"  Memory optimization: Data pre-filtered during load for maximum efficiency")
+            logging.info(f"  Loaded {len(self.bid_data)} BID records and {len(self.ask_data)} ASK records (pre-filtered)")
+            logging.info(f"  Memory optimization: Data pre-filtered during load for maximum efficiency")
 
             # Prepare daily data
-            print("  Preparing daily summary data...")
+            logging.info("  Preparing daily summary data...")
             self._prepare_daily_data()
 
-            print(f"  Prepared {len(self.daily_data)} trading days for analysis")
+            logging.info(f"  Prepared {len(self.daily_data)} trading days for analysis")
 
         except Exception as e:
-            print(f"Error loading market data: {e}")
+            logging.error(f"Error loading market data: {e}")
             import traceback
-            traceback.print_exc()
+            logging.error(f"Traceback: {traceback.format_exc()}")
             raise
 
     def _load_filtered_csv(self, file_path, sample_rows=None):
@@ -997,7 +1062,7 @@ class ComprehensiveKrautGapOptimizer:
             test_end = pd.to_datetime(test_end_str)
 
             # Create a new optimizer instance in this process
-            optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False)
+            optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False, create_results_dir=False)
 
             # OPTIMIZE on training data
             best_params = optimizer.optimize_on_period(train_start, train_end)
@@ -1073,27 +1138,27 @@ class ComprehensiveKrautGapOptimizer:
         results = []
 
         try:
-            print("Attempting multiprocessing walk-forward analysis...")
+            logging.info("Attempting multiprocessing walk-forward analysis...")
             with ProcessPoolExecutor(max_workers=self.max_workers) as executor:
                 # Use timeout to prevent hanging
                 period_results = list(executor.map(standalone_walk_forward_chunk, periods))
 
             # Filter out None results
             results = [r for r in period_results if r is not None]
-            print(f"SUCCESS: Walk-forward multiprocessing completed with {len(results)} results!")
+            logging.info(f"SUCCESS: Walk-forward multiprocessing completed with {len(results)} results!")
         except Exception as e:
-            print(f"INFO: Walk-forward multiprocessing failed: {e}")
-            print("FALLBACK: Using sequential processing (this is normal on Windows)...")
+            logging.warning(f"Walk-forward multiprocessing failed: {e}")
+            logging.info("FALLBACK: Using sequential processing (this is normal on Windows)...")
             # Fallback to sequential processing
             for i, period in enumerate(periods):
-                print(f"  Processing period {i+1}/{len(periods)}...")
+                logging.info(f"  Processing period {i+1}/{len(periods)}...")
                 result = standalone_walk_forward_chunk(period)
                 if result:
                     results.append(result)
-            print(f"Sequential processing completed with {len(results)} results!")
+            logging.info(f"Sequential processing completed with {len(results)} results!")
 
         elapsed_time = time.time() - start_time
-        print(f"Completed {len(results)} walk-forward periods in {elapsed_time:.1f}s")
+        logging.info(f"Completed {len(results)} walk-forward periods in {elapsed_time:.1f}s")
 
         return pd.DataFrame(results)
     
@@ -1204,120 +1269,147 @@ class ComprehensiveKrautGapOptimizer:
             'significance': significance
         }
 
-    def run_best_parameters_on_full_dataset(self, optimized_params, save_detailed_results=True):
+    def compile_realistic_walk_forward_performance(self, walk_forward_results, save_detailed_results=True):
         """
-        Run the best parameters from optimization on the entire dataset (2021-2025)
-        Returns comprehensive trade-by-trade analysis
+        Compile realistic trading performance from walk-forward test periods
+        Each trade uses parameters optimized ONLY on preceding 3-year data (truly out-of-sample)
+        This reflects actual trading performance with periodic re-optimization
 
         Args:
-            optimized_params: Dictionary of optimized parameters
+            walk_forward_results: Results from walk-forward analysis containing test_trades_data
             save_detailed_results: If True, save detailed CSV files
 
         Returns:
-            Dictionary containing comprehensive results and trade details
+            Dictionary containing realistic performance results and trade details
         """
-        print("="*80)
-        print("RUNNING BEST PARAMETERS ON FULL DATASET (2021-2025)")
-        print("="*80)
-        print(f"Using optimized parameters:")
-        for param, value in optimized_params.items():
-            print(f"  {param}: {value}")
-        print("="*80)
+        logging.info("="*80)
+        logging.info("COMPILING REALISTIC WALK-FORWARD PERFORMANCE")
+        logging.info("="*80)
+        logging.info("Methodology: Concatenating out-of-sample test results from each walk-forward period")
+        logging.info("Each trade uses parameters that NEVER saw the test data (truly out-of-sample)")
+        logging.info("="*80)
 
         start_time = time.time()
 
-        # Run backtest on entire dataset
-        print("Running comprehensive backtest on full dataset...")
-        all_trades = self.backtest_strategy_enhanced(optimized_params)
+        # Extract all out-of-sample trades from walk-forward periods
+        all_realistic_trades = []
+        period_summaries = []
 
-        # Calculate comprehensive metrics
-        overall_metrics = self.calculate_comprehensive_metrics(all_trades)
+        print("Extracting trades from walk-forward periods:")
+        for i, period_result in enumerate(walk_forward_results):
+            if period_result and 'test_trades_data' in period_result:
+                # Deserialize trade data if it's a JSON string
+                period_trades = period_result['test_trades_data']
+                if isinstance(period_trades, str):
+                    period_trades = deserialize_trade_data(period_trades)
+                all_realistic_trades.extend(period_trades)
+
+                period_summaries.append({
+                    'period_number': i + 1,
+                    'train_period': period_result['train_period'],
+                    'test_period': period_result['test_period'],
+                    'parameters_used': period_result['parameters'],
+                    'trades_count': len(period_trades),
+                    'period_pnl': sum(trade['pnl'] for trade in period_trades),
+                    'period_sharpe': period_result['test_sharpe']
+                })
+
+                print(f"  Period {i+1}: {period_result['test_period']} - {len(period_trades)} trades, PnL: {sum(trade['pnl'] for trade in period_trades):.2f}")
+
+        print(f"Total realistic trades collected: {len(all_realistic_trades)}")
+
+        if not all_realistic_trades:
+            print("ERROR: No realistic trades found in walk-forward results!")
+            return {'error': 'No trades found', 'trade_count': 0}
+
+        # Sort trades chronologically to ensure proper sequencing
+        all_realistic_trades.sort(key=lambda x: pd.to_datetime(x['date']))
+
+        # Calculate comprehensive realistic metrics
+        realistic_metrics = self.calculate_comprehensive_metrics(all_realistic_trades)
 
         # Create detailed trade analysis DataFrame
-        if all_trades:
-            trades_df = pd.DataFrame(all_trades)
+        trades_df = pd.DataFrame(all_realistic_trades)
 
-            # Add additional analysis columns
-            trades_df['month'] = pd.to_datetime(trades_df['date']).dt.strftime('%Y-%m')
-            trades_df['year'] = pd.to_datetime(trades_df['date']).dt.year
-            trades_df['quarter'] = pd.to_datetime(trades_df['date']).dt.quarter
-            trades_df['gap_abs'] = abs(trades_df['gap'])
-            trades_df['trade_number'] = range(1, len(trades_df) + 1)
-            trades_df['cumulative_pnl'] = trades_df['pnl'].cumsum()
+        # Add additional analysis columns
+        trades_df['month'] = pd.to_datetime(trades_df['date']).dt.strftime('%Y-%m')
+        trades_df['year'] = pd.to_datetime(trades_df['date']).dt.year
+        trades_df['quarter'] = pd.to_datetime(trades_df['date']).dt.quarter
+        trades_df['gap_abs'] = abs(trades_df['gap'])
+        trades_df['trade_number'] = range(1, len(trades_df) + 1)
+        trades_df['cumulative_pnl'] = trades_df['pnl'].cumsum()
 
-            # Calculate additional trade metrics
-            trades_df['drawdown_from_peak'] = trades_df['cumulative_pnl'] - trades_df['cumulative_pnl'].expanding().max()
-            trades_df['is_winner'] = trades_df['pnl'] > 0
-            trades_df['running_win_rate'] = trades_df['is_winner'].expanding().mean() * 100
+        # Calculate additional realistic trade metrics
+        trades_df['drawdown_from_peak'] = trades_df['cumulative_pnl'] - trades_df['cumulative_pnl'].expanding().max()
+        trades_df['is_winner'] = trades_df['pnl'] > 0
+        trades_df['running_win_rate'] = trades_df['is_winner'].expanding().mean() * 100
 
-            # Risk metrics per trade
-            trades_df['risk_amount'] = trades_df.apply(
-                lambda row: abs(row['entry_trigger'] - row['stop_loss']), axis=1
-            )
-            trades_df['reward_potential'] = trades_df.apply(
-                lambda row: abs(row['target_exit'] - row['entry_trigger']), axis=1
-            )
-            trades_df['risk_reward_ratio'] = trades_df['reward_potential'] / trades_df['risk_amount']
-
-        else:
-            trades_df = pd.DataFrame()
-            print("WARNING: No trades found with these parameters!")
+        # Risk metrics per trade
+        trades_df['risk_amount'] = trades_df.apply(
+            lambda row: abs(row['entry_trigger'] - row['stop_loss']), axis=1
+        )
+        trades_df['reward_potential'] = trades_df.apply(
+            lambda row: abs(row['target_exit'] - row['entry_trigger']), axis=1
+        )
+        trades_df['risk_reward_ratio'] = trades_df['reward_potential'] / trades_df['risk_amount']
 
         execution_time = time.time() - start_time
 
-        # Prepare comprehensive results
-        full_dataset_results = {
+        # Prepare comprehensive realistic results
+        realistic_performance_results = {
+            'methodology': 'Realistic Walk-Forward (Out-of-Sample Only)',
             'dataset_period': f"{min([day['date'] for day in self.daily_data])} to {max([day['date'] for day in self.daily_data])}",
-            'parameters_used': optimized_params,
+            'walk_forward_periods': len(period_summaries),
             'execution_time_seconds': execution_time,
-            'overall_metrics': overall_metrics,
-            'trade_count': len(all_trades),
-            'trades_data': all_trades if not save_detailed_results else None,  # Save memory if saving to file
+            'realistic_metrics': realistic_metrics,
+            'trade_count': len(all_realistic_trades),
+            'period_summaries': period_summaries,
+            'trades_data': all_realistic_trades if not save_detailed_results else None,  # Save memory if saving to file
         }
 
-        # Add yearly breakdown
-        if not trades_df.empty:
-            yearly_analysis = []
-            for year in sorted(trades_df['year'].unique()):
-                year_trades = trades_df[trades_df['year'] == year]
-                year_metrics = self.calculate_comprehensive_metrics(year_trades.to_dict('records'))
-                yearly_analysis.append({
-                    'year': year,
-                    'trades': len(year_trades),
-                    'pnl': year_metrics['total_pnl'],
-                    'win_rate': year_metrics['win_rate'],
-                    'sharpe': year_metrics['sharpe_ratio'],
-                    'max_drawdown': year_metrics['max_drawdown']
-                })
+        # Add yearly breakdown for realistic performance
+        yearly_analysis = []
+        for year in sorted(trades_df['year'].unique()):
+            year_trades = trades_df[trades_df['year'] == year]
+            year_metrics = self.calculate_comprehensive_metrics(year_trades.to_dict('records'))
+            yearly_analysis.append({
+                'year': year,
+                'trades': len(year_trades),
+                'pnl': year_metrics['total_pnl'],
+                'win_rate': year_metrics['win_rate'],
+                'sharpe': year_metrics['sharpe_ratio'],
+                'max_drawdown': year_metrics['max_drawdown']
+            })
 
-            full_dataset_results['yearly_breakdown'] = yearly_analysis
+        realistic_performance_results['yearly_breakdown'] = yearly_analysis
 
         # Performance summary
         print(f"\n" + "="*80)
-        print("FULL DATASET RESULTS SUMMARY")
+        print("REALISTIC WALK-FORWARD PERFORMANCE SUMMARY")
         print("="*80)
-        print(f"Dataset: 2021-2025 ({len(self.daily_data)} trading days)")
-        print(f"Total trades executed: {len(all_trades)}")
+        print(f"Dataset Coverage: {min(trades_df['date'])} to {max(trades_df['date'])}")
+        print(f"Walk-forward periods: {len(period_summaries)}")
+        print(f"Total realistic trades: {len(all_realistic_trades)}")
         print(f"Execution time: {execution_time:.1f} seconds")
         print("")
-        print("PERFORMANCE METRICS:")
-        print(f"  Total P&L: {overall_metrics['total_pnl']:.2f} points")
-        print(f"  Win Rate: {overall_metrics['win_rate']:.1f}%")
-        print(f"  Average P&L per trade: {overall_metrics['avg_pnl_per_trade']:.2f} points")
-        print(f"  Sharpe Ratio: {overall_metrics['sharpe_ratio']:.3f}")
-        print(f"  Sortino Ratio: {overall_metrics['sortino_ratio']:.3f}")
-        print(f"  Maximum Drawdown: {overall_metrics['max_drawdown']:.2f} points")
-        print(f"  Profit Factor: {overall_metrics['profit_factor']:.2f}")
-        print(f"  Max Consecutive Losses: {overall_metrics['max_consecutive_losses']}")
+        print("REALISTIC PERFORMANCE METRICS:")
+        print(f"  Total P&L: {realistic_metrics['total_pnl']:.2f} points")
+        print(f"  Win Rate: {realistic_metrics['win_rate']:.1f}%")
+        print(f"  Average P&L per trade: {realistic_metrics['avg_pnl_per_trade']:.2f} points")
+        print(f"  Sharpe Ratio: {realistic_metrics['sharpe_ratio']:.3f}")
+        print(f"  Sortino Ratio: {realistic_metrics['sortino_ratio']:.3f}")
+        print(f"  Maximum Drawdown: {realistic_metrics['max_drawdown']:.2f} points")
+        print(f"  Profit Factor: {realistic_metrics['profit_factor']:.2f}")
+        print(f"  Max Consecutive Losses: {realistic_metrics['max_consecutive_losses']}")
         print("")
         print("EXIT REASON BREAKDOWN:")
-        print(f"  Target Hit: {overall_metrics['target_rate']:.1f}%")
-        print(f"  Stop Loss: {overall_metrics['stop_rate']:.1f}%")
-        print(f"  End of Day: {overall_metrics['eod_rate']:.1f}%")
+        print(f"  Target Hit: {realistic_metrics['target_rate']:.1f}%")
+        print(f"  Stop Loss: {realistic_metrics['stop_rate']:.1f}%")
+        print(f"  End of Day: {realistic_metrics['eod_rate']:.1f}%")
 
         # Save detailed results if requested
         if save_detailed_results and not trades_df.empty:
-            detailed_csv_path = f"{self.results_dir}/detailed_trade_results_full_dataset.csv"
+            realistic_csv_path = f"{self.results_dir}/realistic_walk_forward_performance.csv"
 
             # Reorder columns for better readability
             column_order = [
@@ -1326,26 +1418,32 @@ class ComprehensiveKrautGapOptimizer:
                 'stop_loss', 'exit_price', 'exit_time', 'exit_reason', 'pnl',
                 'cumulative_pnl', 'drawdown_from_peak', 'is_winner', 'running_win_rate',
                 'risk_amount', 'reward_potential', 'risk_reward_ratio',
-                'month', 'year', 'quarter', 'gap_type', 'prev_trading_date'
+                'month', 'year', 'quarter', 'gap_type', 'prev_trading_date',
+                'walk_forward_period', 'test_period'  # NEW: Period identification
             ]
 
             # Ensure all columns exist
             existing_columns = [col for col in column_order if col in trades_df.columns]
             trades_df_ordered = trades_df[existing_columns]
 
-            trades_df_ordered.to_csv(detailed_csv_path, index=False)
-            print(f"\nDetailed trade results saved to: {detailed_csv_path}")
+            trades_df_ordered.to_csv(realistic_csv_path, index=False)
+            print(f"\nRealistic performance results saved to: {realistic_csv_path}")
 
-            # Also save yearly summary
-            if 'yearly_breakdown' in full_dataset_results:
-                yearly_csv_path = f"{self.results_dir}/yearly_breakdown_full_dataset.csv"
-                yearly_df = pd.DataFrame(full_dataset_results['yearly_breakdown'])
-                yearly_df.to_csv(yearly_csv_path, index=False)
-                print(f"Yearly breakdown saved to: {yearly_csv_path}")
+            # Also save yearly breakdown
+            yearly_csv_path = f"{self.results_dir}/yearly_realistic_performance.csv"
+            yearly_df = pd.DataFrame(yearly_analysis)
+            yearly_df.to_csv(yearly_csv_path, index=False)
+            print(f"Yearly realistic breakdown saved to: {yearly_csv_path}")
+
+            # Save period summaries
+            periods_csv_path = f"{self.results_dir}/walk_forward_period_summaries.csv"
+            periods_df = pd.DataFrame(period_summaries)
+            periods_df.to_csv(periods_csv_path, index=False)
+            print(f"Walk-forward period summaries saved to: {periods_csv_path}")
 
         print("="*80)
 
-        return full_dataset_results
+        return realistic_performance_results
 
     def comprehensive_optimization(self):
         """Run comprehensive optimization using HIGH-PERFORMANCE parallel processing"""
@@ -1364,31 +1462,62 @@ class ComprehensiveKrautGapOptimizer:
         wf_start = time.time()
         walk_forward_results = self.proper_walk_forward_analysis()
         wf_time = time.time() - wf_start
-        print(f"Walk-forward completed in {wf_time:.1f}s")
+        logging.info(f"Walk-forward completed in {wf_time:.1f}s")
 
         # Save walk-forward results
-        walk_forward_results.to_csv(f"{self.results_dir}/walk_forward_results.csv", index=False)
+        logging.info("Saving optimization results...")
+
+        # Save main summary results (without raw trade data)
+        summary_results = walk_forward_results.copy()
+
+        # Extract and save individual trade data as separate CSV
+        all_trades = []
+        for i, row in walk_forward_results.iterrows():
+            if 'test_trades_data' in row and row['test_trades_data']:
+                # Deserialize trade data
+                trades_data = deserialize_trade_data(row['test_trades_data'])
+                for trade in trades_data:
+                    # Add period info to each trade
+                    trade['optimization_period'] = i + 1
+                    trade['train_period'] = row['train_period']
+                    trade['test_period'] = row['test_period']
+                    trade['parameters_used'] = row['parameters']
+                    all_trades.append(trade)
+
+        # Save trade data as separate, analyzable CSV
+        if all_trades:
+            trades_df = pd.DataFrame(all_trades)
+            trades_df.to_csv(f"{self.results_dir}/individual_trades.csv", index=False)
+            logging.info(f"Saved {len(all_trades)} individual trades to individual_trades.csv")
+
+        # Replace trade data column with just trade count for summary
+        summary_results['test_trades_data'] = summary_results['test_trades_count']
+        summary_results = summary_results.rename(columns={'test_trades_data': 'trade_count_summary'})
+
+        # Save clean summary CSV
+        summary_results.to_csv(f"{self.results_dir}/walk_forward_summary.csv", index=False)
+        logging.info(f"Saved walk-forward summary to walk_forward_summary.csv")
 
         # 2. Parallel Monte Carlo validation
-        print(f"\n2. PARALLEL MONTE CARLO VALIDATION")
+        logging.info(f"\n2. PARALLEL MONTE CARLO VALIDATION")
         mc_start = time.time()
         mc_results = self.monte_carlo_validation(n_simulations=1000)
         mc_time = time.time() - mc_start
-        print(f"Monte Carlo completed in {mc_time:.1f}s")
+        logging.info(f"Monte Carlo completed in {mc_time:.1f}s")
 
         # 3. Parameter stability analysis
-        print(f"\n3. PARAMETER STABILITY ANALYSIS")
+        logging.info(f"\n3. PARAMETER STABILITY ANALYSIS")
         stability_start = time.time()
         stability_scores = self.calculate_parameter_stability(walk_forward_results.to_dict('records'))
         stability_time = time.time() - stability_start
-        print(f"Stability analysis completed in {stability_time:.1f}s")
+        logging.info(f"Stability analysis completed in {stability_time:.1f}s")
 
         # 4. Regime change detection
-        print(f"\n4. REGIME CHANGE DETECTION")
+        logging.info(f"\n4. REGIME CHANGE DETECTION")
         regime_start = time.time()
         regime_changes = self.detect_regime_changes(walk_forward_results.to_dict('records'))
         regime_time = time.time() - regime_start
-        print(f"Regime detection completed in {regime_time:.1f}s")
+        logging.info(f"Regime detection completed in {regime_time:.1f}s")
 
         # Get final optimized parameters
         if len(walk_forward_results) > 0:
@@ -1422,14 +1551,14 @@ class ComprehensiveKrautGapOptimizer:
         print(f"Performance improvement: ~{speedup_estimate*60/total_time:.1f}x faster")
         print("="*80)
 
-        # 6. RUN BEST PARAMETERS ON FULL DATASET (KEY REQUIREMENT)
-        print(f"\n6. RUNNING BEST PARAMETERS ON COMPLETE DATASET (2021-2025)")
-        full_dataset_start = time.time()
-        full_dataset_results = self.run_best_parameters_on_full_dataset(final_params, save_detailed_results=True)
-        full_dataset_time = time.time() - full_dataset_start
-        print(f"Full dataset analysis completed in {full_dataset_time:.1f}s")
+        # 6. COMPILE REALISTIC WALK-FORWARD PERFORMANCE (KEY REQUIREMENT)
+        print(f"\n6. COMPILING REALISTIC OUT-OF-SAMPLE PERFORMANCE")
+        realistic_start = time.time()
+        realistic_results = self.compile_realistic_walk_forward_performance(walk_forward_results.to_dict('records'), save_detailed_results=True)
+        realistic_time = time.time() - realistic_start
+        print(f"Realistic performance compilation completed in {realistic_time:.1f}s")
 
-        # Save comprehensive results including full dataset analysis
+        # Save comprehensive results including realistic walk-forward performance
         optimization_results = {
             'final_params': final_params,
             'final_metrics': final_metrics,
@@ -1437,12 +1566,12 @@ class ComprehensiveKrautGapOptimizer:
             'monte_carlo_results': mc_results,
             'stability_scores': stability_scores,
             'regime_changes': regime_changes,
-            'full_dataset_results': full_dataset_results,  # NEW: Complete dataset analysis
+            'realistic_performance': realistic_results,  # NEW: Realistic out-of-sample performance
             'performance_metrics': {
                 'total_time_seconds': total_time,
                 'walk_forward_time': wf_time,
                 'monte_carlo_time': mc_time,
-                'full_dataset_time': full_dataset_time,
+                'realistic_compilation_time': realistic_time,
                 'cpu_cores_used': self.max_workers,
                 'performance_improvement': speedup_estimate*60/total_time
             },
@@ -1518,7 +1647,7 @@ class ComprehensiveKrautGapOptimizer:
         results = []
 
         # Create a new optimizer instance in this process
-        optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False)
+        optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False, create_results_dir=False)
 
         np.random.seed(chunk_id * 1000)  # Different seeds per chunk
 
@@ -1617,7 +1746,7 @@ class ComprehensiveKrautGapOptimizer:
         results = []
 
         # Create a new optimizer instance in this process
-        optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False)
+        optimizer = ComprehensiveKrautGapOptimizer(sample_mode=False, max_workers=1, enable_progress_tracking=False, create_results_dir=False)
 
         # Convert date strings back to datetime if provided
         start_date = pd.to_datetime(start_date_str) if start_date_str else None
@@ -1794,9 +1923,9 @@ def run_comprehensive_optimization():
         print(f"  Max Drawdown: {final_metrics['max_drawdown']:.2f} points")
 
     except Exception as e:
-        print(f"\nError during optimization: {e}")
+        logging.error(f"\nError during optimization: {e}")
         import traceback
-        traceback.print_exc()
+        logging.error(f"Traceback: {traceback.format_exc()}")
 
 def run_safe_optimization():
     """Run optimization with Windows-compatible settings"""
@@ -1846,14 +1975,18 @@ def run_safe_optimization():
         print(f"Total runtime: {hours}h {minutes}m")
         print(f"Results saved to: {results['results_dir']}")
 
-        # Print summary of results
-        print(f"\nFinal Performance Metrics:")
-        final_metrics = results['final_metrics']
-        print(f"  Total P&L: {final_metrics['total_pnl']:.2f} points")
-        print(f"  Sharpe Ratio: {final_metrics['sharpe_ratio']:.3f}")
-        print(f"  Win Rate: {final_metrics['win_rate']:.1f}%")
-        print(f"  Max Drawdown: {final_metrics['max_drawdown']:.2f} points")
-        print(f"  Total Trades: {final_metrics['total_trades']}")
+        # Print summary of realistic performance results
+        print(f"\nRealistic Performance Metrics (Out-of-Sample Only):")
+        if 'realistic_performance' in results and 'realistic_metrics' in results['realistic_performance']:
+            realistic_metrics = results['realistic_performance']['realistic_metrics']
+            print(f"  Total P&L: {realistic_metrics['total_pnl']:.2f} points")
+            print(f"  Sharpe Ratio: {realistic_metrics['sharpe_ratio']:.3f}")
+            print(f"  Win Rate: {realistic_metrics['win_rate']:.1f}%")
+            print(f"  Max Drawdown: {realistic_metrics['max_drawdown']:.2f} points")
+            print(f"  Total Trades: {realistic_metrics['total_trades']}")
+            print(f"  Walk-forward periods: {results['realistic_performance']['walk_forward_periods']}")
+        else:
+            print("  No realistic performance data available")
 
         # Monte Carlo results
         if 'monte_carlo_results' in results:
@@ -1866,9 +1999,9 @@ def run_safe_optimization():
         return results
 
     except Exception as e:
-        print(f"\nError during optimization: {e}")
+        logging.error(f"\nError during optimization: {e}")
         import traceback
-        traceback.print_exc()
+        logging.error(f"Traceback: {traceback.format_exc()}")
         return None
 
 if __name__ == "__main__":
