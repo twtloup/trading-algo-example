@@ -1,0 +1,35 @@
+# Core Data Processing
+pandas>=2.0.0
+numpy>=1.24.0
+pytz>=2023.3
+
+# Performance Optimization
+numba>=0.58.0
+joblib>=1.3.0
+psutil>=5.9.0
+
+# Bayesian Optimization
+optuna>=3.4.0
+scikit-optimize>=0.9.0
+
+# Statistical Analysis
+scipy>=1.10.0
+
+# Progress Monitoring
+tqdm>=4.65.0
+
+# Configuration Management
+pyyaml>=6.0
+
+# Visualization (for analysis)
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# Development Tools
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.5.0

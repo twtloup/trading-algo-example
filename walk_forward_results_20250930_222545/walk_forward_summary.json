@@ -1,0 +1,161 @@
+{
+  "config": {
+    "train_years": 2,
+    "test_years": 1,
+    "window_type": "expanding",
+    "n_trials": 50
+  },
+  "aggregate_metrics": {
+    "avg_in_sample_sharpe": 0.4377464957487524,
+    "avg_out_of_sample_sharpe": -1.0273310147946269,
+    "performance_degradation_pct": 334.686290986158
+  },
+  "parameter_stability": {
+    "gap_threshold": 0.1607919516272609,
+    "entry_offset": 0.8997031181078308,
+    "target_offset": -2.945276612935145,
+    "initial_stop_loss": 0.3117492762614774
+  },
+  "assessment": {
+    "is_profitable_oos": "False",
+    "is_parameters_stable": false,
+    "recommendation": "FAIL: Unprofitable with unstable parameters. Strategy not recommended."
+  },
+  "windows": [
+    {
+      "window_id": 1,
+      "train_period": "2021-01-01 to 2023-01-01",
+      "test_period": "2023-01-01 to 2024-01-01",
+      "optimal_params": {
+        "gap_threshold": 40,
+        "entry_offset": 0.5343277759384386,
+        "target_offset": 0.8410573543000031,
+        "initial_stop_loss": 48
+      },
+      "train_metrics": {
+        "total_trades": 203,
+        "total_pnl": 629.5691755311564,
+        "win_rate": 46.79802955665024,
+        "avg_win": 60.91620676353525,
+        "avg_loss": -47.75435617596937,
+        "profit_factor": 1.1220693709365614,
+        "max_drawdown": 490.36505831126124,
+        "max_consecutive_losses": 8,
+        "sharpe_ratio": 0.7350945303889407,
+        "sortino_ratio": 5.859610054296139,
+        "calmar_ratio": 1.2838785408146571,
+        "target_rate": 41.87192118226601,
+        "stop_rate": 50.73891625615764,
+        "eod_rate": 7.389162561576355,
+        "avg_pnl_per_trade": 3.1013259878382087
+      },
+      "test_metrics": {
+        "total_trades": 84,
+        "total_pnl": -238.05572822503746,
+        "win_rate": 45.23809523809524,
+        "avg_win": 51.477365275048406,
+        "avg_loss": -47.69990453645384,
+        "profit_factor": 0.891506606209741,
+        "max_drawdown": 616.1181961437687,
+        "max_consecutive_losses": 5,
+        "sharpe_ratio": -0.8102160803661408,
+        "sortino_ratio": -5.31831001711827,
+        "calmar_ratio": -0.3863799668878601,
+        "target_rate": 41.66666666666667,
+        "stop_rate": 52.38095238095239,
+        "eod_rate": 5.952380952380952,
+        "avg_pnl_per_trade": -2.8339967645837794
+      }
+    },
+    {
+      "window_id": 2,
+      "train_period": "2022-01-01 to 2024-01-01",
+      "test_period": "2024-01-01 to 2025-01-01",
+      "optimal_params": {
+        "gap_threshold": 37,
+        "entry_offset": 6.541717050628112,
+        "target_offset": -4.940653021099962,
+        "initial_stop_loss": 28
+      },
+      "train_metrics": {
+        "total_trades": 197,
+        "total_pnl": 63.58386385792073,
+        "win_rate": 32.99492385786802,
+        "avg_win": 60.39554256475657,
+        "avg_loss": -29.258533354933757,
+        "profit_factor": 1.0164634341877001,
+        "max_drawdown": 580.8581079832238,
+        "max_consecutive_losses": 10,
+        "sharpe_ratio": 0.09327778817528783,
+        "sortino_ratio": 2.597574489003674,
+        "calmar_ratio": 0.10946539780375614,
+        "target_rate": 30.456852791878177,
+        "stop_rate": 65.98984771573603,
+        "eod_rate": 3.5532994923857872,
+        "avg_pnl_per_trade": 0.32276073024325247
+      },
+      "test_metrics": {
+        "total_trades": 88,
+        "total_pnl": -167.94041437015403,
+        "win_rate": 32.95454545454545,
+        "avg_win": 52.60301624678398,
+        "avg_loss": -28.702167551303212,
+        "profit_factor": 0.9008281274889356,
+        "max_drawdown": 543.4242815806683,
+        "max_consecutive_losses": 8,
+        "sharpe_ratio": -0.7027156495726058,
+        "sortino_ratio": -8.328462239665315,
+        "calmar_ratio": -0.30904105698343587,
+        "target_rate": 26.136363636363637,
+        "stop_rate": 63.63636363636363,
+        "eod_rate": 10.227272727272728,
+        "avg_pnl_per_trade": -1.9084137996608412
+      }
+    },
+    {
+      "window_id": 3,
+      "train_period": "2023-01-01 to 2025-01-01",
+      "test_period": "2025-01-01 to 2025-08-29",
+      "optimal_params": {
+        "gap_threshold": 50,
+        "entry_offset": 2.9941530778265273,
+        "target_offset": 0.7313086584464372,
+        "initial_stop_loss": 30
+      },
+      "train_metrics": {
+        "total_trades": 147,
+        "total_pnl": 214.1047464860385,
+        "win_rate": 38.095238095238095,
+        "avg_win": 54.33282097351236,
+        "avg_loss": -31.08278272561158,
+        "profit_factor": 1.07569461951667,
+        "max_drawdown": 733.4258684197885,
+        "max_consecutive_losses": 11,
+        "sharpe_ratio": 0.48486716868202856,
+        "sortino_ratio": 8.032260571419114,
+        "calmar_ratio": 0.2919241817136072,
+        "target_rate": 32.6530612244898,
+        "stop_rate": 60.544217687074834,
+        "eod_rate": 6.802721088435375,
+        "avg_pnl_per_trade": 1.4564948740546837
+      },
+      "test_metrics": {
+        "total_trades": 75,
+        "total_pnl": -335.3694270400192,
+        "win_rate": 30.666666666666664,
+        "avg_win": 56.63611186782525,
+        "avg_loss": -31.5,
+        "profit_factor": 0.7952567600488283,
+        "max_drawdown": 502.44551174523076,
+        "max_consecutive_losses": 9,
+        "sharpe_ratio": -1.5690613144451337,
+        "sortino_ratio": 0.0,
+        "calmar_ratio": -0.6674742219810516,
+        "target_rate": 30.666666666666664,
+        "stop_rate": 69.33333333333334,
+        "eod_rate": 0.0,
+        "avg_pnl_per_trade": -4.47159236053359
+      }
+    }
+  ]
+}

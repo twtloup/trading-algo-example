@@ -1,0 +1,40 @@
+[flake8]
+# Flake8 configuration for code quality
+
+# Maximum line length
+max-line-length = 100
+
+# Exclude directories
+exclude =
+    .git,
+    __pycache__,
+    build,
+    dist,
+    *.egg-info,
+    .pytest_cache,
+    .coverage,
+    htmlcov
+
+# Ignore specific error codes
+ignore =
+    # Line too long (handled by max-line-length)
+    E501,
+    # Whitespace before ':'
+    E203,
+    # Line break before binary operator
+    W503
+
+# Select specific error codes to check
+select = E,W,F,C
+
+# Maximum complexity
+max-complexity = 15
+
+# Show source code for errors
+show-source = True
+
+# Show pep8 style guide information
+show-pep8 = True
+
+# Count errors
+count = True
