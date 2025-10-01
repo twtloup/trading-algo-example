@@ -28,7 +28,8 @@
       "Bash(move working-hook.txt debugtemp)",
       "Bash(move enhanced_optimization_results_20250929_181522 Archiveold_results )",
       "Bash(move enhanced_optimization_results_20250929_181615 Archiveold_results )",
-      "Bash(move enhanced_optimization_results_20250929_183759 Archiveold_results)"
+      "Bash(move enhanced_optimization_results_20250929_183759 Archiveold_results)",
+      "Bash(findstr:*)"
     ],
     "deny": [],
     "ask": []

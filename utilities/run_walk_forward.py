@@ -9,8 +9,8 @@ realistic out-of-sample performance expectations and prevent overfitting.
 import sys
 from pathlib import Path
 
-# Add src to path
-sys.path.insert(0, str(Path(__file__).parent / 'src'))
+# Add src to path (go up to project root first)
+sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 
 from kraut_gap.optimization.walk_forward_optimizer import (
     WalkForwardOptimizer,
