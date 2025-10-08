@@ -29,7 +29,9 @@
       "Bash(move enhanced_optimization_results_20250929_181522 Archiveold_results )",
       "Bash(move enhanced_optimization_results_20250929_181615 Archiveold_results )",
       "Bash(move enhanced_optimization_results_20250929_183759 Archiveold_results)",
-      "Bash(findstr:*)"
+      "Bash(findstr:*)",
+      "Bash(git commit -m \"$(cat <<''EOF''\nReorganize project structure for better maintainability\n\nMoved files to appropriate directories following PROJECT_STRUCTURE.md:\n- Archived standalone comprehensive_optimizer.py to Archive/old_optimizers/\n- Moved run_walk_forward.py to utilities/\n- Consolidated all results into results/ directory with standardized naming\n  - optimization_results_YYYYMMDD_HHMMSS/ for optimization runs\n  - walk_forward_YYYYMMDD_HHMMSS/ for walk-forward analysis\n- Removed empty optimization/ directory (production code is in src/kraut_gap/optimization/)\n\nThis cleanup improves project organization and makes it clear which code is\nactively maintained vs. archived for reference.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
+      "Bash(git push:*)"
     ],
     "deny": [],
     "ask": []

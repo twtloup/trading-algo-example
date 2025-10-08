@@ -468,5 +468,146 @@ class WalkForwardOptimizer:
         # Save parameter evolution
         results.parameter_evolution.to_csv(self.results_dir / 'parameter_evolution.csv', index=False)
 
+        # Save detailed trade-by-trade CSVs
+        self._save_detailed_trades(results)
+
         logging.info(f"  Saved: walk_forward_summary.json")
         logging.info(f"  Saved: parameter_evolution.csv")
+
+    def _save_detailed_trades(self, results: WalkForwardResults) -> None:
+        """
+        Save detailed trade-by-trade CSV files with parameters
+
+        Creates separate CSVs for in-sample and out-of-sample trades,
+        plus a combined file with all trades across all windows.
+        """
+        all_train_trades = []
+        all_test_trades = []
+
+        # Create trades directory
+        trades_dir = self.results_dir / 'trades'
+        trades_dir.mkdir(exist_ok=True)
+
+        # Process each window
+        for window in results.windows:
+            params = window.optimal_params
+
+            # Process training trades
+            if window.train_trades:
+                for trade in window.train_trades:
+                    trade_with_params = trade.copy()
+                    # Add window information
+                    trade_with_params['window_id'] = window.window_id
+                    trade_with_params['window_type'] = 'in_sample'
+                    trade_with_params['train_start'] = window.train_start
+                    trade_with_params['train_end'] = window.train_end
+                    trade_with_params['test_start'] = window.test_start
+                    trade_with_params['test_end'] = window.test_end
+                    # Add parameters used
+                    for param_name, param_value in params.items():
+                        trade_with_params[f'param_{param_name}'] = param_value
+                    all_train_trades.append(trade_with_params)
+
+            # Process test trades
+            if window.test_trades:
+                for trade in window.test_trades:
+                    trade_with_params = trade.copy()
+                    # Add window information
+                    trade_with_params['window_id'] = window.window_id
+                    trade_with_params['window_type'] = 'out_of_sample'
+                    trade_with_params['train_start'] = window.train_start
+                    trade_with_params['train_end'] = window.train_end
+                    trade_with_params['test_start'] = window.test_start
+                    trade_with_params['test_end'] = window.test_end
+                    # Add parameters used
+                    for param_name, param_value in params.items():
+                        trade_with_params[f'param_{param_name}'] = param_value
+                    all_test_trades.append(trade_with_params)
+
+        # Define column order
+        base_columns = [
+            'date', 'weekday', 'direction', 'gap', 'gap_type',
+            'prev_trading_date', 'prev_close_mid', 'current_open_mid',
+            'first_high_ask', 'first_low_bid', 'entry_trigger',
+            'target_exit', 'stop_loss', 'exit_price', 'exit_reason', 'pnl'
+        ]
+
+        # Save in-sample trades
+        if all_train_trades:
+            df_train = pd.DataFrame(all_train_trades)
+            # Reorder columns: base columns first, then parameters, then window info
+            param_cols = [col for col in df_train.columns if col.startswith('param_')]
+            window_cols = ['window_id', 'window_type', 'train_start', 'train_end', 'test_start', 'test_end']
+            ordered_cols = base_columns + param_cols + window_cols
+            df_train = df_train[ordered_cols]
+
+            train_file = trades_dir / 'in_sample_trades.csv'
+            df_train.to_csv(train_file, index=False)
+            logging.info(f"  Saved: trades/in_sample_trades.csv ({len(df_train)} trades)")
+
+        # Save out-of-sample trades
+        if all_test_trades:
+            df_test = pd.DataFrame(all_test_trades)
+            # Reorder columns: base columns first, then parameters, then window info
+            param_cols = [col for col in df_test.columns if col.startswith('param_')]
+            window_cols = ['window_id', 'window_type', 'train_start', 'train_end', 'test_start', 'test_end']
+            ordered_cols = base_columns + param_cols + window_cols
+            df_test = df_test[ordered_cols]
+
+            test_file = trades_dir / 'out_of_sample_trades.csv'
+            df_test.to_csv(test_file, index=False)
+            logging.info(f"  Saved: trades/out_of_sample_trades.csv ({len(df_test)} trades)")
+
+        # Save combined file
+        all_trades = all_train_trades + all_test_trades
+        if all_trades:
+            df_all = pd.DataFrame(all_trades)
+            # Reorder columns
+            param_cols = [col for col in df_all.columns if col.startswith('param_')]
+            window_cols = ['window_id', 'window_type', 'train_start', 'train_end', 'test_start', 'test_end']
+            ordered_cols = base_columns + param_cols + window_cols
+            df_all = df_all[ordered_cols]
+
+            # Sort by date
+            df_all = df_all.sort_values('date')
+
+            combined_file = trades_dir / 'all_trades_combined.csv'
+            df_all.to_csv(combined_file, index=False)
+            logging.info(f"  Saved: trades/all_trades_combined.csv ({len(df_all)} trades)")
+
+        # Save per-window trades for detailed analysis
+        for window in results.windows:
+            window_dir = trades_dir / f'window_{window.window_id}'
+            window_dir.mkdir(exist_ok=True)
+
+            params = window.optimal_params
+
+            # Save window train trades
+            if window.train_trades:
+                df_window_train = pd.DataFrame(window.train_trades)
+                # Add parameters
+                for param_name, param_value in params.items():
+                    df_window_train[f'param_{param_name}'] = param_value
+
+                param_cols = [col for col in df_window_train.columns if col.startswith('param_')]
+                ordered_cols = base_columns + param_cols
+                df_window_train = df_window_train[ordered_cols]
+
+                window_train_file = window_dir / f'window_{window.window_id}_train_trades.csv'
+                df_window_train.to_csv(window_train_file, index=False)
+
+            # Save window test trades
+            if window.test_trades:
+                df_window_test = pd.DataFrame(window.test_trades)
+                # Add parameters
+                for param_name, param_value in params.items():
+                    df_window_test[f'param_{param_name}'] = param_value
+
+                param_cols = [col for col in df_window_test.columns if col.startswith('param_')]
+                ordered_cols = base_columns + param_cols
+                df_window_test = df_window_test[ordered_cols]
+
+                window_test_file = window_dir / f'window_{window.window_id}_test_trades.csv'
+                df_window_test.to_csv(window_test_file, index=False)
+
+            logging.info(f"  Saved: trades/window_{window.window_id}/ (train & test trades)")
