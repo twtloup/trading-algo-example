@@ -1,0 +1,73 @@
+================================================================================
+OPENING RANGE STRATEGY - COMPREHENSIVE ANALYSIS REPORT
+================================================================================
+Generated: 2025-10-11 17:23:18
+Results Directory: results\opening_range\gap_filtered_results_20251011_115516
+
+================================================================================
+OPTIMIZED PARAMETERS
+================================================================================
+  range_candles            : 6
+  entry_offset             : 4.0
+  stop_loss                : 55
+  risk_reward_ratio        : 4.0
+  gap_threshold            : 0
+  gap_enforcement          : track_only
+  trailing_type            : percentage
+  trailing_activation      : 1.5
+  trailing_distance        : nan
+  trailing_percentage      : 1.5
+
+================================================================================
+PERFORMANCE METRICS
+================================================================================
+  Total Trades              : 394
+  Total P&L                 : 5453.52 points
+  Sharpe Ratio              : 2.584
+  Win Rate                  : 45.94%
+  Profit Factor             : 1.498
+  Max Drawdown              : -686.81 points
+  Average P&L per Trade     : 13.84 points
+
+================================================================================
+KEY FINDINGS
+================================================================================
+Direction Performance:
+  LONG  :  356 trades, Total:  4670.68 pts, Avg:  13.12 pts
+  SHORT :   38 trades, Total:   782.83 pts, Avg:  20.60 pts
+
+Gap Direction Performance:
+  FLAT :   78 trades, Total:  1015.42 pts
+  UP   :  316 trades, Total:  4438.09 pts
+
+Exit Reason Distribution:
+  END_OF_DAY          :  189 trades, Total: 10972.97 pts
+  STOP_LOSS           :  168 trades, Total: -9492.00 pts
+  TARGET              :   22 trades, Total:  4807.00 pts
+  TRAILING_STOP       :   15 trades, Total:  -834.45 pts
+
+Trailing Stop Activation Rate: 36.8%
+
+================================================================================
+GAP FILTER IMPACT
+================================================================================
+Comparison between unfiltered and STRICT gap-filtered optimization:
+  Unfiltered Trades         : 1175 trades, P&L: 4737.56 pts, Sharpe: 0.727
+  Filtered (STRICT) Trades  : 394 trades, P&L: 5440.47 pts, Sharpe: 2.577
+  Impact                    : 66.5% fewer trades, P&L change: +702.90 pts, Sharpe change: +1.849
+
+Filtering Rules Applied:
+  - LONG trades: Only after UP or FLAT gaps
+  - SHORT trades: Only after FLAT gaps
+  - DOWN gaps: All trades rejected
+  - UP gaps: SHORT trades rejected
+
+================================================================================
+RECOMMENDATIONS
+================================================================================
+- GOOD SHARPE RATIO: Strategy shows strong risk-adjusted returns
+- LOW PROFIT FACTOR: Winners not sufficiently larger than losers
+
+================================================================================
+END OF REPORT
+================================================================================

@@ -1,0 +1,16 @@
+GAP FILTER IMPACT ANALYSIS
+============================================================
+Trade Reduction: 68.8% fewer trades with filtering
+P&L Change: -92.16 points (-57.7%)
+Sharpe Change: -1.215
+Win Rate Change: -16.25 percentage points
+
+ASSESSMENT: Gap filtering DEGRADED performance
+- Both P&L and Sharpe ratio decreased
+- Filtering may be too restrictive or eliminating profitable setups
+
+FILTERING RULES APPLIED:
+- LONG trades: Only after UP or FLAT gaps
+- SHORT trades: Only after FLAT gaps
+- DOWN gaps: All trades rejected
+- UP gaps: SHORT trades rejected

@@ -1,0 +1,48 @@
+================================================================================
+GAP-FILTERED WALK-FORWARD ANALYSIS REPORT
+================================================================================
+Generated: 2025-10-15 20:55:49
+Results Directory: results\opening_range\walk_forward_gap_filtered_20251015_070753
+
+================================================================================
+CONFIGURATION
+================================================================================
+  Training Period:          12 months
+  Testing Period:           1 months
+  Roll-Forward Period:      1 months
+  Window Type:              rolling
+
+================================================================================
+AGGREGATE RESULTS
+================================================================================
+  Windows Processed:        20
+  Avg In-Sample Sharpe:     4.444
+  Avg Out-of-Sample Sharpe: 1.553
+  Median OOS Sharpe:        0.742
+  Std Dev OOS Sharpe:       5.681
+  Avg Degradation:          +46.1%
+
+Profitability:
+  Profitable Windows:       12/20 (60.0%)
+  OOS Sharpe > 1.0:         8/20 (40.0%)
+
+================================================================================
+GAP FILTER EFFECTIVENESS
+================================================================================
+  Avg OOS Sharpe Improvement:  -1.435
+  Beneficial Windows:          6/20 (30.0%)
+  Avg Trade Reduction:         -1.7%
+
+================================================================================
+VALIDATION VERDICT
+================================================================================
+  [PASS] Average OOS Sharpe > 1.0
+  [WARN] Degradation >= 30%
+  [PASS] Profitable in >= 60% of windows
+
+Overall Recommendation:
+  MARGINAL - Strategy is profitable but shows moderate consistency
+
+================================================================================
+END OF REPORT
+================================================================================

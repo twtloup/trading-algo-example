@@ -1,0 +1,48 @@
+================================================================================
+GAP-FILTERED WALK-FORWARD ANALYSIS REPORT
+================================================================================
+Generated: 2025-10-14 21:26:59
+Results Directory: results\opening_range\walk_forward_gap_filtered_20251014_072840
+
+================================================================================
+CONFIGURATION
+================================================================================
+  Training Period:          24 months
+  Testing Period:           12 months
+  Roll-Forward Period:      3 months
+  Window Type:              rolling
+
+================================================================================
+AGGREGATE RESULTS
+================================================================================
+  Windows Processed:        7
+  Avg In-Sample Sharpe:     3.203
+  Avg Out-of-Sample Sharpe: 0.473
+  Median OOS Sharpe:        0.907
+  Std Dev OOS Sharpe:       1.120
+  Avg Degradation:          +82.9%
+
+Profitability:
+  Profitable Windows:       5/7 (71.4%)
+  OOS Sharpe > 1.0:         3/7 (42.9%)
+
+================================================================================
+GAP FILTER EFFECTIVENESS
+================================================================================
+  Avg OOS Sharpe Improvement:  -0.182
+  Beneficial Windows:          4/7 (57.1%)
+  Avg Trade Reduction:         0.5%
+
+================================================================================
+VALIDATION VERDICT
+================================================================================
+  [FAIL] Average OOS Sharpe < 1.0
+  [WARN] Degradation >= 30%
+  [PASS] Profitable in >= 60% of windows
+
+Overall Recommendation:
+  NOT VALIDATED - Strategy shows poor out-of-sample performance
+
+================================================================================
+END OF REPORT
+================================================================================

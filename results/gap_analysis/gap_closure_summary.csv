@@ -1,0 +1,12 @@
+metric,value
+Total Gaps,1434
+Gaps Closed,709
+Overall Closure Rate (%),49.4
+Gap Up Count,799
+Gap Up Closed,387
+Gap Up Closure Rate (%),48.4
+Gap Down Count,635
+Gap Down Closed,322
+Gap Down Closure Rate (%),50.7
+Avg Gap Size (points),67.93
+Avg Time to Close (minutes),101

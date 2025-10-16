@@ -1,0 +1,77 @@
+================================================================================
+OPENING RANGE STRATEGY - COMPREHENSIVE ANALYSIS REPORT
+================================================================================
+Generated: 2025-10-11 09:14:54
+Results Directory: results\opening_range\opening_range_results_20251010_080751
+
+================================================================================
+OPTIMIZED PARAMETERS
+================================================================================
+  range_candles            : 5
+  entry_offset             : 2.5
+  stop_loss                : 60
+  risk_reward_ratio        : 4.0
+  gap_threshold            : 0
+  gap_enforcement          : track_only
+  trailing_type            : percentage
+  trailing_activation      : 1.5
+  trailing_distance        : nan
+  trailing_percentage      : 1.5
+
+================================================================================
+PERFORMANCE METRICS
+================================================================================
+  Total Trades              : 1,176
+  Total P&L                 : 4723.95 points
+  Sharpe Ratio              : 0.727
+  Win Rate                  : 39.88%
+  Profit Factor             : 1.121
+  Max Drawdown              : -2003.41 points
+  Average P&L per Trade     : 4.02 points
+
+================================================================================
+STATISTICAL VALIDATION
+================================================================================
+  Tests Passed              : 2/5
+  Pass Rate                 : 40.0%
+  Validation Status         : False
+  Recommendation            : FAIL: Strategy does not pass statistical validation
+
+Test Details:
+  - Trade Date Shuffle: NOT SIGNIFICANT: Timing doesn't matter
+  - Return Shuffle: NOT SIGNIFICANT: Returns are random
+  - Parameter Randomization: SIGNIFICANT: Optimization adds value
+  - Block Bootstrap: NOT SIGNIFICANT: Performance not robust
+  - Monte Carlo Stability: STABLE: Parameters robust to variations
+
+================================================================================
+KEY FINDINGS
+================================================================================
+Direction Performance:
+  LONG  :  594 trades, Total:  2761.29 pts, Avg:   4.65 pts
+  SHORT :  582 trades, Total:  1962.66 pts, Avg:   3.37 pts
+
+Gap Direction Performance:
+  DOWN :  469 trades, Total: -1121.67 pts
+  FLAT :   78 trades, Total:  1341.49 pts
+  UP   :  628 trades, Total:  4510.97 pts
+
+Exit Reason Distribution:
+  END_OF_DAY          :  513 trades, Total: 26031.97 pts
+  STOP_LOSS           :  549 trades, Total: -33763.50 pts
+  TARGET              :   64 trades, Total: 15264.00 pts
+  TRAILING_STOP       :   50 trades, Total: -2808.52 pts
+
+Trailing Stop Activation Rate: 31.4%
+
+================================================================================
+RECOMMENDATIONS
+================================================================================
+- MODERATE SHARPE RATIO: Strategy shows promise but may benefit from refinement
+- FAILED VALIDATION: Strategy may be overfit. Consider walk-forward testing
+- LOW WIN RATE: Verify risk/reward parameters are appropriate
+- LOW PROFIT FACTOR: Winners not sufficiently larger than losers
+
+================================================================================
+END OF REPORT
+================================================================================

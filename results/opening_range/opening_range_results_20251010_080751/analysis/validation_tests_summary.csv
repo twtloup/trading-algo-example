@@ -1,0 +1,6 @@
+Test,Result,Interpretation
+Trade Date Shuffle,N/A,NOT SIGNIFICANT: Timing doesn't matter
+Return Shuffle,N/A,NOT SIGNIFICANT: Returns are random
+Parameter Randomization,True,SIGNIFICANT: Optimization adds value
+Block Bootstrap,False,NOT SIGNIFICANT: Performance not robust
+Monte Carlo Stability,True,STABLE: Parameters robust to variations

@@ -1,0 +1,7 @@
+Metric,Unfiltered,Filtered (STRICT),Change
+Total Trades,1175,394,-66.5%
+Total P&L (pts),4737.56,5440.47,+702.90 pts (+14.8%)
+Sharpe Ratio,0.727,2.577,+1.849
+Win Rate (%),39.74,45.94,+6.19%
+Avg P&L per Trade,4.03,13.81,+9.78 pts
+Range Candles (mode),6,6,+0 candles

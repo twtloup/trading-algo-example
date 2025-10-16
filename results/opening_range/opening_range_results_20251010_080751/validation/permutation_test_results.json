@@ -1,0 +1,54 @@
+{
+  "all_tests": {
+    "test_1_date_shuffling": {
+      "test_name": "Trade Date Shuffle",
+      "actual_sharpe": 0.7265055911859118,
+      "actual_pnl": 4723.94634681,
+      "sharpe_p_value": 1.0,
+      "pnl_p_value": 1.0,
+      "sharpe_significant": "False",
+      "pnl_significant": "False",
+      "interpretation": "NOT SIGNIFICANT: Timing doesn't matter"
+    },
+    "test_2_return_shuffling": {
+      "test_name": "Return Shuffle",
+      "actual_sharpe": 0.7265055911859118,
+      "actual_win_rate": 39.88095238095239,
+      "sharpe_p_value": 0.542,
+      "sharpe_significant": "False",
+      "interpretation": "NOT SIGNIFICANT: Returns are random"
+    },
+    "test_3_parameter_randomization": {
+      "test_name": "Parameter Randomization",
+      "optimized_sharpe": 0.726505566728585,
+      "mean_random_sharpe": 0.016414135262175892,
+      "p_value": 0.0,
+      "significant": "True",
+      "interpretation": "SIGNIFICANT: Optimization adds value"
+    },
+    "test_4_block_bootstrap": {
+      "test_name": "Block Bootstrap",
+      "actual_sharpe": 0.7265055911859118,
+      "mean_bootstrap_sharpe": 0.7282297809012446,
+      "p_value": 0.498,
+      "significant": "False",
+      "interpretation": "NOT SIGNIFICANT: Performance not robust"
+    },
+    "test_5_monte_carlo_stability": {
+      "test_name": "Monte Carlo Stability",
+      "original_sharpe": 0.726505566728585,
+      "mean_varied_sharpe": 0.6734078262483093,
+      "std_varied_sharpe": 0.05582119147651313,
+      "coefficient_of_variation": 0.08289358884868361,
+      "stable": "True",
+      "interpretation": "STABLE: Parameters robust to variations"
+    }
+  },
+  "summary": {
+    "significant_tests": "2",
+    "total_tests": 5,
+    "pass_rate": 40.0,
+    "passes_validation": "False",
+    "recommendation": "FAIL: Strategy does not pass statistical validation"
+  }
+}

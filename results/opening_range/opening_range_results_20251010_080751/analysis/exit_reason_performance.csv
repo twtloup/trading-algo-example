@@ -1,0 +1,5 @@
+exit_reason,total_pnl,avg_pnl,trades,win_rate
+END_OF_DAY,26031.97,50.74,513,79.0
+STOP_LOSS,-33763.5,-61.5,549,0.0
+TARGET,15264.0,238.5,64,100.0
+TRAILING_STOP,-2808.52,-56.17,50,2.0

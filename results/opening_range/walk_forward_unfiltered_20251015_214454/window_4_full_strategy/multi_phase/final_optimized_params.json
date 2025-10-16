@@ -1,0 +1,19 @@
+{
+  "range_candles": 4,
+  "entry_offset": 1.0,
+  "stop_loss": 45,
+  "risk_reward_ratio": 2.5,
+  "gap_threshold": 0,
+  "gap_enforcement": "track_only",
+  "trailing_type": "percentage",
+  "total_trades": 251,
+  "total_pnl": 1957.5107421875,
+  "sharpe_ratio": 1.90420440731982,
+  "win_rate": 42.62948207171315,
+  "profit_factor": 1.3177525997161865,
+  "max_drawdown": -671.5439453125,
+  "avg_pnl": 7.798847675323486,
+  "trailing_activation": 0.5,
+  "trailing_distance": NaN,
+  "trailing_percentage": 1.0
+}

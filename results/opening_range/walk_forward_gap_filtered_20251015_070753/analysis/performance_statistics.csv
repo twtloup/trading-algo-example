@@ -1,0 +1,9 @@
+Metric,Value
+Mean OOS Sharpe,1.553
+Median OOS Sharpe,0.742
+Std Dev OOS Sharpe,5.681
+Min OOS Sharpe,-8.324
+Max OOS Sharpe,18.964
+Profitable Windows,Dec-20
+Sharpe > 1.0,Aug-20
+Mean Degradation %,46.1

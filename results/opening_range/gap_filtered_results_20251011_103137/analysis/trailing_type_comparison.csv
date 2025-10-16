@@ -1,0 +1,4 @@
+trailing_type,sharpe_mean,sharpe_std,sharpe_max,pnl_mean,pnl_std,win_rate
+fixed_distance,0.437,1.153,1.516,4.002,10.167,43.333
+none,1.373,,1.373,13.658,,40.0
+percentage,1.373,0.0,1.373,13.658,0.0,40.0

@@ -1,0 +1,5 @@
+degradation_category,count
+High (>40%),15
+Improved,4
+Low (<20%),1
+Moderate (20-40%),0

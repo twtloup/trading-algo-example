@@ -1,0 +1,12 @@
+{
+  "test_type": "full_strategy",
+  "avg_train_sharpe": 1.9894736786597291,
+  "avg_test_sharpe": 0.6347660199558838,
+  "avg_degradation_pct": 30.53126207747125,
+  "windows_tested": 20,
+  "config": {
+    "train_months": 12,
+    "test_months": 1,
+    "window_type": "rolling"
+  }
+}

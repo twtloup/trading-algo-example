@@ -1,0 +1,14 @@
+{
+  "windows_processed": 20,
+  "avg_train_sharpe_filtered": 4.443870302265546,
+  "avg_test_sharpe_filtered": 1.5532558753482406,
+  "avg_degradation_pct": 46.06271480842399,
+  "config": {
+    "train_months": 12,
+    "test_months": 1,
+    "roll_forward_months": 1,
+    "window_type": "rolling"
+  },
+  "avg_gap_filter_test_sharpe_improvement": -1.4347322069969053,
+  "gap_filter_beneficial_windows": 6
+}

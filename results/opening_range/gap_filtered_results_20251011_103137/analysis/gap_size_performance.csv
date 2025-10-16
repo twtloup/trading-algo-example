@@ -1,0 +1,6 @@
+gap_category,total_pnl,avg_pnl,trades,std_pnl,win_rate
+Tiny (0-20),-26.5,-26.5,1,,0.0
+Small (20-50),41.79,20.89,2,21.36,100.0
+Medium (50-100),0.0,,0,,
+Large (100-200),0.83,0.83,1,,100.0
+Huge (200+),0.0,,0,,
