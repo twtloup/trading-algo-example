@@ -1,0 +1,9 @@
+{
+  "window_id": 12,
+  "train_start": "2021-11-22",
+  "train_end": "2022-11-16",
+  "test_start": "2022-11-17",
+  "test_end": "2022-12-15",
+  "train_days": 252,
+  "test_days": 21
+}

@@ -1,6 +1,6 @@
 ﻿# Directory: optimization
 
-**Last Updated:** 2025-10-15 21:23:19
+**Last Updated:** 2025-10-16 17:40:16
 
 ## Overview
 This directory contains project files managed by Claude Code.
@@ -12,7 +12,6 @@ This directory contains project files managed by Claude Code.
 - opening_range_optimizer_gap_filtered.py
 - permutation_testing.py
 - walk_forward_optimizer.py
-- walk_forward_optimizer_gap_filtered.py
 
 
 ## Subdirectories

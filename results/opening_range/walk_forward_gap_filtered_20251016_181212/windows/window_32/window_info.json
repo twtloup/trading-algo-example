@@ -1,0 +1,9 @@
+{
+  "window_id": 32,
+  "train_start": "2023-07-20",
+  "train_end": "2024-07-18",
+  "test_start": "2024-07-19",
+  "test_end": "2024-08-16",
+  "train_days": 252,
+  "test_days": 21
+}

@@ -1,3 +1,0 @@
-Mode,Gap Filter,Sharpe Ratio,Total Trades,Total P&L,Win Rate,Range Candles
-Unfiltered (Baseline),False,2.010145063580077,245,2250.7598,41.224489795918366,12
-Filtered (STRICT),True,2.8920041602947735,89,916.76465,46.06741573033708,4

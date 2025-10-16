@@ -22,16 +22,18 @@ from pathlib import Path
 
 from ..core.data_processor import OpeningRangeDataProcessor, PreprocessedDayData
 from .opening_range_optimizer import OpeningRangeOptimizer, OptimizationConfig
+from .opening_range_optimizer_gap_filtered import GapFilteredOptimizer
 
 
 @dataclass
 class WalkForwardConfig:
     """Configuration for walk-forward analysis"""
     train_period_months: int = 12  # Months of training data
-    test_period_months: int = 3    # Months of out-of-sample testing
-    window_type: str = "expanding"  # "expanding" or "rolling"
+    test_period_months: int = 1    # Months of out-of-sample testing (1 month)
+    window_type: str = "rolling"   # "rolling" (roll forward by 1 month)
     min_train_trades: int = 20
     min_test_trades: int = 5
+    use_gap_filter: bool = True  # Use gap-filtered optimizer (STRICT filtering)
 
 
 @dataclass
@@ -79,10 +81,12 @@ class OpeningRangeWalkForward:
 
         # Create results directory
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.results_dir = Path(f"results/opening_range/walk_forward_results_{timestamp}")
+        filter_suffix = "_gap_filtered" if self.config.use_gap_filter else "_unfiltered"
+        self.results_dir = Path(f"results/opening_range/walk_forward{filter_suffix}_{timestamp}")
         self.results_dir.mkdir(parents=True, exist_ok=True)
 
         logging.info("Walk-Forward Analyzer initialized")
+        logging.info(f"  Strategy: {'Gap-Filtered (STRICT)' if self.config.use_gap_filter else 'Unfiltered'}")
         logging.info(f"  Train period: {self.config.train_period_months} months")
         logging.info(f"  Test period: {self.config.test_period_months} months")
         logging.info(f"  Window type: {self.config.window_type}")
@@ -110,38 +114,46 @@ class OpeningRangeWalkForward:
         window_id = 1
 
         # Calculate window boundaries
-        current_idx = 0
         data_by_date = {day.date: day for day in sorted_data}
         all_dates = sorted(data_by_date.keys())
 
-        while current_idx < len(all_dates):
-            # Calculate train period
-            train_start_date = all_dates[current_idx]
-            train_end_idx = min(
-                current_idx + self.config.train_period_months * 21,  # ~21 trading days/month
-                len(all_dates) - self.config.test_period_months * 21
-            )
+        # Calculate trading days per month (average)
+        train_days = self.config.train_period_months * 21  # ~21 trading days/month
+        test_days = self.config.test_period_months * 21
+        roll_forward_days = 21  # Roll forward by 1 month (21 trading days)
 
-            if train_end_idx >= len(all_dates):
+        current_idx = 0
+
+        while True:
+            # Calculate train period indices
+            train_start_idx = current_idx
+            train_end_idx = current_idx + train_days
+
+            # Calculate test period indices
+            test_start_idx = train_end_idx
+            test_end_idx = test_start_idx + test_days
+
+            # Check if we have enough data
+            if test_end_idx > len(all_dates):
+                logging.info(f"Stopping: Not enough data for window {window_id}")
                 break
 
-            train_end_date = all_dates[train_end_idx]
-
-            # Calculate test period
-            test_start_date = all_dates[train_end_idx]
-            test_end_idx = min(
-                train_end_idx + self.config.test_period_months * 21,
-                len(all_dates)
-            )
+            # Get dates for this window
+            train_start_date = all_dates[train_start_idx]
+            train_end_date = all_dates[train_end_idx - 1]
+            test_start_date = all_dates[test_start_idx]
             test_end_date = all_dates[test_end_idx - 1]
 
             # Split data
-            train_data = [data_by_date[d] for d in all_dates[current_idx:train_end_idx]]
-            test_data = [data_by_date[d] for d in all_dates[train_end_idx:test_end_idx]]
+            train_data = [data_by_date[d] for d in all_dates[train_start_idx:train_end_idx]]
+            test_data = [data_by_date[d] for d in all_dates[test_start_idx:test_end_idx]]
 
             # Check minimum requirements
-            if len(train_data) < 40 or len(test_data) < 10:
-                logging.warning(f"Skipping window {window_id}: insufficient data")
+            if len(train_data) < 200:  # Need ~200 days for 12 months
+                logging.warning(f"Skipping window {window_id}: insufficient training data ({len(train_data)} days)")
+                break
+            if len(test_data) < 15:  # Need ~15 days for 1 month
+                logging.warning(f"Skipping window {window_id}: insufficient test data ({len(test_data)} days)")
                 break
 
             # Create window
@@ -160,19 +172,13 @@ class OpeningRangeWalkForward:
                         f"Test {test_start_date} to {test_end_date}")
             logging.info(f"  Train days: {len(train_data)}, Test days: {len(test_data)}")
 
-            # Move to next window
-            if self.config.window_type == "rolling":
-                # Rolling window: move forward by test period
-                current_idx = train_end_idx
-            else:
-                # Expanding window: move forward by smaller increment
-                current_idx += self.config.test_period_months * 21 // 2
-
+            # Roll forward by 1 month for next window
+            current_idx += roll_forward_days
             window_id += 1
 
             # Safety check
-            if window_id > 20:
-                logging.warning("Maximum windows (20) reached")
+            if window_id > 50:
+                logging.warning("Maximum windows (50) reached")
                 break
 
         self.windows = windows
@@ -193,17 +199,41 @@ class OpeningRangeWalkForward:
         """
         logging.info(f"Optimizing window {window.window_id} ({test_type})...")
 
+        # Create window-specific subdirectory
+        window_dir = self.results_dir / "windows" / f"window_{window.window_id}"
+        window_dir.mkdir(parents=True, exist_ok=True)
+
+        # Save window info
+        window_info = {
+            'window_id': window.window_id,
+            'train_start': str(window.train_start),
+            'train_end': str(window.train_end),
+            'test_start': str(window.test_start),
+            'test_end': str(window.test_end),
+            'train_days': len(window.train_data),
+            'test_days': len(window.test_data)
+        }
+
+        with open(window_dir / 'window_info.json', 'w') as f:
+            json.dump(window_info, f, indent=2)
+
         # Create temporary data processor with only training data
         temp_processor = OpeningRangeDataProcessor()
         temp_processor.preprocessed_data = window.train_data
 
-        # Create optimizer
+        # Create optimizer (gap-filtered or standard)
+        # Use window-specific directory for results
         config = OptimizationConfig(
             sample_mode=False,
             enable_progress_bars=False,
-            results_dir=str(self.results_dir / f"window_{window.window_id}_{test_type}")
+            results_dir=str(window_dir)  # Use window-specific directory
         )
-        optimizer = OpeningRangeOptimizer(temp_processor, config)
+
+        # Choose optimizer based on configuration
+        if self.config.use_gap_filter:
+            optimizer = GapFilteredOptimizer(temp_processor, config)
+        else:
+            optimizer = OpeningRangeOptimizer(temp_processor, config)
 
         # Run appropriate optimization based on test type
         if test_type == 'core_only':
@@ -248,9 +278,19 @@ class OpeningRangeWalkForward:
         temp_processor = OpeningRangeDataProcessor()
         temp_processor.preprocessed_data = window.test_data
 
-        # Create optimizer
-        config = OptimizationConfig(sample_mode=False, enable_progress_bars=False)
-        optimizer = OpeningRangeOptimizer(temp_processor, config)
+        # Create optimizer (gap-filtered or standard)
+        # IMPORTANT: Use main results directory, don't create window subdirs
+        config = OptimizationConfig(
+            sample_mode=False,
+            enable_progress_bars=False,
+            results_dir=str(self.results_dir)  # Use main directory
+        )
+
+        # Choose optimizer based on configuration
+        if self.config.use_gap_filter:
+            optimizer = GapFilteredOptimizer(temp_processor, config)
+        else:
+            optimizer = OpeningRangeOptimizer(temp_processor, config)
 
         # Backtest with parameters found on training data
         test_trades = optimizer.backtest_strategy(window.optimal_params)
@@ -338,12 +378,16 @@ class OpeningRangeWalkForward:
         logging.info(f"Average out-of-sample Sharpe: {avg_test_sharpe:.3f}")
         logging.info(f"Average degradation: {avg_degradation:+.1f}%")
 
-        # Save results
-        results_file = self.results_dir / f"walk_forward_{test_type}.csv"
+        # Create aggregate directory for summary files
+        aggregate_dir = self.results_dir / "aggregate"
+        aggregate_dir.mkdir(exist_ok=True)
+
+        # Save results to aggregate directory
+        results_file = aggregate_dir / "window_summary.csv"
         results_df.to_csv(results_file, index=False)
         logging.info(f"Results saved to: {results_file}")
 
-        # Save summary
+        # Save summary to aggregate directory
         summary = {
             'test_type': test_type,
             'avg_train_sharpe': float(avg_train_sharpe),
@@ -357,7 +401,7 @@ class OpeningRangeWalkForward:
             }
         }
 
-        summary_file = self.results_dir / f"walk_forward_{test_type}_summary.json"
+        summary_file = aggregate_dir / "walk_forward_summary.json"
         with open(summary_file, 'w') as f:
             json.dump(summary, f, indent=2, default=str)
 
