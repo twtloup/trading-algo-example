@@ -1,0 +1,56 @@
+{
+  "optimization_info": {
+    "strategy_name": "example_strategy",
+    "timestamp": "2024-01-31T15:30:00",
+    "duration_seconds": 1847,
+    "num_trials": 50,
+    "optimization_method": "bayesian_tpe",
+    "data_period": {
+      "start_date": "2021-01-01",
+      "end_date": "2024-12-31",
+      "trading_days": 1000
+    }
+  },
+  "optimal_parameters": {
+    "note": "These are example/sanitized values for demonstration purposes",
+    "range_formation_candles": 3,
+    "entry_offset_points": 5.0,
+    "target_offset_points": 20.0,
+    "stop_loss_points": 15.0,
+    "trailing_stop_enabled": true,
+    "trailing_stop_distance": 10.0,
+    "gap_threshold_points": 30.0,
+    "time_filter_enabled": true,
+    "max_trades_per_day": 3
+  },
+  "performance_metrics": {
+    "note": "Dummy metrics for demonstration purposes only",
+    "sharpe_ratio": 0.85,
+    "sortino_ratio": 1.12,
+    "calmar_ratio": 0.73,
+    "total_return_pct": 12.5,
+    "max_drawdown_pct": -8.3,
+    "win_rate_pct": 58.5,
+    "profit_factor": 1.65,
+    "total_trades": 247,
+    "winning_trades": 145,
+    "losing_trades": 102,
+    "avg_trade_pnl": 2.8,
+    "avg_winning_trade": 8.5,
+    "avg_losing_trade": -5.2,
+    "avg_trade_duration_minutes": 95,
+    "trades_per_month": 5.2
+  },
+  "risk_metrics": {
+    "var_95_pct": -3.2,
+    "cvar_95_pct": -4.8,
+    "max_consecutive_losses": 5,
+    "avg_drawdown_duration_days": 12,
+    "recovery_factor": 1.5
+  },
+  "validation_status": {
+    "in_sample_validated": true,
+    "overfitting_check": "walk_forward_required",
+    "parameter_stability": "unknown"
+  }
+}

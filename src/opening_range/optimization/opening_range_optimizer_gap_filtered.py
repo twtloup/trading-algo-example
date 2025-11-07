@@ -238,7 +238,16 @@ class GapFilteredOptimizer(OpeningRangeOptimizer):
         if len(day_data.mid_high) < range_candles + 1:
             return None
 
+        # DEFENSIVE: Verify first candle is at or after 09:00 Berlin time
+        # This catches any data loading issues that include pre-market auction data
+        first_ts = pd.Timestamp(day_data.timestamps[0])
+        if first_ts.hour < 9:
+            logging.warning(f"Day {day_data.date}: First candle at {first_ts.strftime('%H:%M')} "
+                          f"(before 09:00 Berlin) - skipping to avoid look-ahead bias")
+            return None
+
         # Calculate range using MID prices
+        # After timezone fix, first N candles are 09:00-09:XX Berlin time
         range_high, range_low, range_size = calculate_range(
             day_data.mid_high,
             day_data.mid_low,

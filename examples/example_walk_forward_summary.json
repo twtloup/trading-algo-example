@@ -1,0 +1,159 @@
+{
+  "walk_forward_info": {
+    "strategy_name": "example_strategy",
+    "timestamp": "2024-01-31T18:45:00",
+    "total_duration_seconds": 5420,
+    "window_type": "expanding",
+    "train_period_months": 24,
+    "test_period_months": 12,
+    "num_windows": 3
+  },
+  "aggregate_results": {
+    "note": "Dummy metrics demonstrating walk-forward validation structure",
+    "avg_in_sample_sharpe": 0.92,
+    "avg_out_of_sample_sharpe": 0.45,
+    "performance_degradation_pct": 51.1,
+    "parameter_stability_score": 0.68,
+    "overall_grade": "C",
+    "recommendation": "CAUTION - Moderate overfitting detected, consider parameter simplification"
+  },
+  "validation_windows": [
+    {
+      "window_id": 1,
+      "train_period": {
+        "start_date": "2021-01-01",
+        "end_date": "2022-12-31",
+        "trading_days": 504
+      },
+      "test_period": {
+        "start_date": "2023-01-01",
+        "end_date": "2023-12-31",
+        "trading_days": 251
+      },
+      "in_sample_metrics": {
+        "sharpe_ratio": 1.05,
+        "total_return_pct": 15.2,
+        "max_drawdown_pct": -7.5,
+        "num_trades": 128
+      },
+      "out_of_sample_metrics": {
+        "sharpe_ratio": 0.58,
+        "total_return_pct": 6.8,
+        "max_drawdown_pct": -9.2,
+        "num_trades": 62
+      },
+      "optimal_parameters": {
+        "range_formation_candles": 3,
+        "entry_offset_points": 4.5,
+        "target_offset_points": 18.0,
+        "stop_loss_points": 14.0
+      },
+      "degradation_pct": 44.8
+    },
+    {
+      "window_id": 2,
+      "train_period": {
+        "start_date": "2022-01-01",
+        "end_date": "2023-12-31",
+        "trading_days": 502
+      },
+      "test_period": {
+        "start_date": "2024-01-01",
+        "end_date": "2024-12-31",
+        "trading_days": 251
+      },
+      "in_sample_metrics": {
+        "sharpe_ratio": 0.88,
+        "total_return_pct": 11.5,
+        "max_drawdown_pct": -8.8,
+        "num_trades": 132
+      },
+      "out_of_sample_metrics": {
+        "sharpe_ratio": 0.42,
+        "total_return_pct": 4.2,
+        "max_drawdown_pct": -10.5,
+        "num_trades": 58
+      },
+      "optimal_parameters": {
+        "range_formation_candles": 4,
+        "entry_offset_points": 5.5,
+        "target_offset_points": 22.0,
+        "stop_loss_points": 16.0
+      },
+      "degradation_pct": 52.3
+    },
+    {
+      "window_id": 3,
+      "train_period": {
+        "start_date": "2023-01-01",
+        "end_date": "2024-12-31",
+        "trading_days": 503
+      },
+      "test_period": {
+        "start_date": "2025-01-01",
+        "end_date": "2025-06-30",
+        "trading_days": 125
+      },
+      "in_sample_metrics": {
+        "sharpe_ratio": 0.85,
+        "total_return_pct": 10.8,
+        "max_drawdown_pct": -9.1,
+        "num_trades": 125
+      },
+      "out_of_sample_metrics": {
+        "sharpe_ratio": 0.35,
+        "total_return_pct": 2.5,
+        "max_drawdown_pct": -7.8,
+        "num_trades": 28
+      },
+      "optimal_parameters": {
+        "range_formation_candles": 3,
+        "entry_offset_points": 6.0,
+        "target_offset_points": 20.0,
+        "stop_loss_points": 15.0
+      },
+      "degradation_pct": 58.8
+    }
+  ],
+  "parameter_stability_analysis": {
+    "range_formation_candles": {
+      "mean": 3.33,
+      "std_dev": 0.58,
+      "coefficient_of_variation": 0.17,
+      "stability_grade": "A",
+      "interpretation": "Stable - Low variation across windows"
+    },
+    "entry_offset_points": {
+      "mean": 5.33,
+      "std_dev": 0.76,
+      "coefficient_of_variation": 0.14,
+      "stability_grade": "A",
+      "interpretation": "Stable - Consistent optimal values"
+    },
+    "target_offset_points": {
+      "mean": 20.0,
+      "std_dev": 2.0,
+      "coefficient_of_variation": 0.10,
+      "stability_grade": "A",
+      "interpretation": "Very Stable - Minimal variation"
+    },
+    "stop_loss_points": {
+      "mean": 15.0,
+      "std_dev": 1.0,
+      "coefficient_of_variation": 0.07,
+      "stability_grade": "A",
+      "interpretation": "Highly Stable - Excellent consistency"
+    }
+  },
+  "recommendations": {
+    "deployment_ready": false,
+    "suggested_actions": [
+      "Review why out-of-sample performance degrades significantly",
+      "Consider reducing parameter complexity",
+      "Test with additional market regime filters",
+      "Increase training period length if possible",
+      "Run Monte Carlo validation to assess statistical significance"
+    ],
+    "risk_assessment": "MEDIUM - Strategy shows moderate overfitting, requires further validation"
+  }
+}

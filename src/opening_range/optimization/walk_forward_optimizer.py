@@ -60,17 +60,20 @@ class OpeningRangeWalkForward:
     Provides time-based validation to prevent overfitting
     """
 
-    def __init__(self, data_processor: OpeningRangeDataProcessor, config: WalkForwardConfig = None):
+    def __init__(self, data_processor: OpeningRangeDataProcessor, config: WalkForwardConfig = None,
+                 opt_config: OptimizationConfig = None):
         """
         Initialize walk-forward analyzer
 
         Args:
             data_processor: Data processor with loaded market data
             config: Walk-forward configuration
+            opt_config: Optimization configuration (for ensemble settings, etc.)
         """
         self.data_processor = data_processor
         self.preprocessed_data = data_processor.preprocessed_data
         self.config = config or WalkForwardConfig()
+        self.opt_config = opt_config or OptimizationConfig()
         self.windows: List[WalkForwardWindow] = []
 
         # Setup logging
@@ -82,7 +85,8 @@ class OpeningRangeWalkForward:
         # Create results directory
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filter_suffix = "_gap_filtered" if self.config.use_gap_filter else "_unfiltered"
-        self.results_dir = Path(f"results/opening_range/walk_forward{filter_suffix}_{timestamp}")
+        ensemble_suffix = "_ensemble" if self.opt_config.use_ensemble else ""
+        self.results_dir = Path(f"results/opening_range/walk_forward{filter_suffix}{ensemble_suffix}_{timestamp}")
         self.results_dir.mkdir(parents=True, exist_ok=True)
 
         logging.info("Walk-Forward Analyzer initialized")
@@ -90,6 +94,9 @@ class OpeningRangeWalkForward:
         logging.info(f"  Train period: {self.config.train_period_months} months")
         logging.info(f"  Test period: {self.config.test_period_months} months")
         logging.info(f"  Window type: {self.config.window_type}")
+        if self.opt_config.use_ensemble:
+            logging.info(f"  Ensemble: {self.opt_config.ensemble_size} parameter sets")
+            logging.info(f"  Min trades/month: {self.opt_config.min_trades_per_month}")
 
     def create_walk_forward_windows(self) -> List[WalkForwardWindow]:
         """
@@ -221,12 +228,15 @@ class OpeningRangeWalkForward:
         temp_processor = OpeningRangeDataProcessor()
         temp_processor.preprocessed_data = window.train_data
 
-        # Create optimizer (gap-filtered or standard)
+        # Create optimizer config combining user settings with window-specific directory
         # Use window-specific directory for results
         config = OptimizationConfig(
             sample_mode=False,
             enable_progress_bars=False,
-            results_dir=str(window_dir)  # Use window-specific directory
+            results_dir=str(window_dir),  # Use window-specific directory
+            use_ensemble=self.opt_config.use_ensemble,
+            ensemble_size=self.opt_config.ensemble_size,
+            min_trades_per_month=self.opt_config.min_trades_per_month
         )
 
         # Choose optimizer based on configuration
@@ -257,6 +267,10 @@ class OpeningRangeWalkForward:
         logging.info(f"  Training Sharpe: {train_metrics['sharpe_ratio']:.3f}")
         logging.info(f"  Training trades: {train_metrics['total_trades']}")
 
+        # Save training trades to CSV
+        train_trades_file = window_dir / "training_trades.csv"
+        optimizer.save_trades_to_csv(train_trades, train_trades_file)
+
         return best_params
 
     def validate_on_window(self, window: WalkForwardWindow) -> Dict:
@@ -278,12 +292,15 @@ class OpeningRangeWalkForward:
         temp_processor = OpeningRangeDataProcessor()
         temp_processor.preprocessed_data = window.test_data
 
-        # Create optimizer (gap-filtered or standard)
+        # Create optimizer config
         # IMPORTANT: Use main results directory, don't create window subdirs
         config = OptimizationConfig(
             sample_mode=False,
             enable_progress_bars=False,
-            results_dir=str(self.results_dir)  # Use main directory
+            results_dir=str(self.results_dir),  # Use main directory
+            use_ensemble=self.opt_config.use_ensemble,
+            ensemble_size=self.opt_config.ensemble_size,
+            min_trades_per_month=self.opt_config.min_trades_per_month
         )
 
         # Choose optimizer based on configuration
@@ -300,6 +317,11 @@ class OpeningRangeWalkForward:
 
         logging.info(f"  Test Sharpe: {test_metrics['sharpe_ratio']:.3f}")
         logging.info(f"  Test trades: {test_metrics['total_trades']}")
+
+        # Save test trades to CSV
+        window_dir = self.results_dir / "windows" / f"window_{window.window_id}"
+        test_trades_file = window_dir / "test_trades.csv"
+        optimizer.save_trades_to_csv(test_trades, test_trades_file)
 
         # Calculate degradation
         train_sharpe = window.train_metrics['sharpe_ratio']

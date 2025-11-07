@@ -1,0 +1,27 @@
+metric,value,description
+sharpe_ratio,0.85,Risk-adjusted return (return / volatility)
+sortino_ratio,1.12,Downside risk-adjusted return
+calmar_ratio,0.73,Return / maximum drawdown
+total_return_pct,12.5,Total percentage return over period
+annual_return_pct,6.8,Annualized return
+max_drawdown_pct,-8.3,Maximum peak-to-trough decline
+avg_drawdown_pct,-3.2,Average drawdown magnitude
+max_drawdown_duration_days,18,Longest drawdown period
+total_trades,247,Total number of trades executed
+winning_trades,145,Number of profitable trades
+losing_trades,102,Number of unprofitable trades
+win_rate_pct,58.5,Percentage of winning trades
+profit_factor,1.65,Gross profit / gross loss
+avg_trade_pnl_points,2.8,Average profit/loss per trade
+avg_winning_trade_points,8.5,Average profit of winning trades
+avg_losing_trade_points,-5.2,Average loss of losing trades
+largest_winning_trade_points,45.5,Largest single profit
+largest_losing_trade_points,-28.0,Largest single loss
+avg_trade_duration_minutes,95,Average time in trade
+trades_per_month,5.2,Average monthly trade frequency
+expectancy,2.8,Average expected profit per trade
+risk_reward_ratio,1.64,Avg win size / avg loss size
+max_consecutive_wins,8,Longest winning streak
+max_consecutive_losses,5,Longest losing streak
+var_95_pct,-3.2,Value at Risk (95th percentile)
+cvar_95_pct,-4.8,Conditional VaR (expected loss beyond VaR)

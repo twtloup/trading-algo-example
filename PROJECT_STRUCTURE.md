@@ -2,7 +2,9 @@
 
 ## 📋 Overview
 
-This project implements multiple DAX trading strategies with comprehensive optimization, validation, and backtesting frameworks. Each strategy is self-contained with its own optimization pipeline while sharing common infrastructure.
+**Showcase Repository:** This project demonstrates a professional algorithmic trading framework with comprehensive optimization, validation, and backtesting capabilities. The codebase showcases software engineering best practices for quantitative finance applications, with sanitized parameters for portfolio demonstration purposes.
+
+This project implements multiple DAX trading strategies, each self-contained with its own optimization pipeline while sharing common infrastructure.
 
 ## 🎯 Strategy Implementations
 
@@ -335,5 +337,26 @@ For questions or contributions:
 
 ---
 
+## 📌 Showcase Notice
+
+**This is a portfolio showcase repository demonstrating technical capabilities:**
+
+✅ **Included:** Software architecture, validation methodology, framework design, technical implementation
+❌ **Excluded:** Real market data, actual performance results, optimized parameter values, proprietary strategy insights
+
+**Parameters shown:** Example/sanitized values for demonstration purposes only
+**Performance data:** Excluded or replaced with dummy data in examples directory
+**Market data:** Not included - see [DATA_GUIDE.md](docs/DATA_GUIDE.md) for acquisition instructions
+
+This repository demonstrates competency in:
+- Quantitative system architecture and design
+- Backtesting engine development with performance optimization
+- Statistical validation methodology (walk-forward, Monte Carlo)
+- Risk management implementation
+- Clean code practices and documentation
+- Data engineering for time-series analysis
+
+---
+
 **Last Updated:** 2025-10-02
-**Version:** 2.0 (Multi-Strategy Architecture)
+**Version:** 2.0 (Multi-Strategy Architecture - Showcase Edition)

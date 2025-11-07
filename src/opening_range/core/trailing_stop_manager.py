@@ -130,7 +130,8 @@ class TrailingStopManager:
             'highest_high_reached': None,
             'lowest_low_reached': None,
             'trailing_stop_moves': 0,
-            'final_trailing_stop': None
+            'final_trailing_stop': None,
+            'exit_candle_idx': None
         }
 
         # Process each candle after entry
@@ -190,10 +191,12 @@ class TrailingStopManager:
             if direction > 0:  # LONG
                 if candle_high >= target_price:
                     analytics['final_trailing_stop'] = state.current_stop if state.is_active else None
+                    analytics['exit_candle_idx'] = i
                     return target_price, ExitReason.TARGET.value, analytics
             else:  # SHORT
                 if candle_low <= target_price:
                     analytics['final_trailing_stop'] = state.current_stop if state.is_active else None
+                    analytics['exit_candle_idx'] = i
                     return target_price, ExitReason.TARGET.value, analytics
 
             # 2. Check TRAILING STOP (if active)
@@ -201,10 +204,12 @@ class TrailingStopManager:
                 if direction > 0:  # LONG
                     if candle_low <= state.current_stop:
                         analytics['final_trailing_stop'] = state.current_stop
+                        analytics['exit_candle_idx'] = i
                         return state.current_stop, ExitReason.TRAILING_STOP.value, analytics
                 else:  # SHORT
                     if candle_high >= state.current_stop:
                         analytics['final_trailing_stop'] = state.current_stop
+                        analytics['exit_candle_idx'] = i
                         return state.current_stop, ExitReason.TRAILING_STOP.value, analytics
 
             # 3. Check INITIAL STOP LOSS (if trailing not active)
@@ -212,15 +217,18 @@ class TrailingStopManager:
                 if direction > 0:  # LONG
                     if candle_low <= initial_stop_price:
                         analytics['final_trailing_stop'] = None
+                        analytics['exit_candle_idx'] = i
                         return initial_stop_price, ExitReason.STOP_LOSS.value, analytics
                 else:  # SHORT
                     if candle_high >= initial_stop_price:
                         analytics['final_trailing_stop'] = None
+                        analytics['exit_candle_idx'] = i
                         return initial_stop_price, ExitReason.STOP_LOSS.value, analytics
 
         # 4. END OF DAY exit (close at last candle close price)
         final_price = candle_data_bid[-1, 3] if direction > 0 else candle_data_ask[-1, 3]
         analytics['final_trailing_stop'] = state.current_stop if state.is_active else None
+        analytics['exit_candle_idx'] = n_candles - 1
         return final_price, ExitReason.END_OF_DAY.value, analytics
 
     def _update_trailing_stop(self, state: TrailingStopState, direction: int):

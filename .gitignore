@@ -73,9 +73,70 @@ Thumbs.db
 nul
 output.log
 
-# Large data files (keep structure, exclude large CSVs if needed)
-# dukas_copy/*.csv
+# ===================================
+# SENSITIVE DATA - DO NOT COMMIT
+# ===================================
 
-# Results that can be regenerated
-# *.png
-# *_results*.csv
+# Market Data (large files, potentially licensed)
+dukas_copy/
+
+# Results and performance data
+results/
+walk_forward_results_*/
+enhanced_optimization_results_*/
+optimization_results_*/
+month_end_effect/
+second_day_strategy/
+opening_range/
+kraut_gap/
+
+# Logs with performance data
+logs/
+*_20[0-9][0-9][0-1][0-9][0-3][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9].log
+
+# Analysis outputs (may contain proprietary insights)
+analysis_results/
+diagnostic_report.md
+comparison_report.txt
+INVESTIGATION_SUMMARY.md
+OPTIMIZATION_LOGIC_EXPLAINED.md
+
+# Ad-hoc analysis/debug scripts (not part of core framework)
+analyze_*.py
+diagnose_*.py
+debug_*.py
+investigate_*.py
+check_*.py
+compare_*.py
+trace_*.py
+validate_*.py
+!validate_setup.py  # Keep the setup validator
+test_filter_*.py
+*_scratch.py
+temp*.py
+
+# Configuration with real/optimized parameters
+config/production_params.json
+config/optimized_params.json
+config/live_trading.json
+secrets.json
+
+# Archive directory (old code, not relevant for showcase)
+Archive/
+
+# Batch files (may contain specific paths/parameters)
+*.bat
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Generated visualizations with real performance
+results/**/*.png
+results/**/*.jpg
+analysis/**/*.png
+
+# Exclude all CSV files except examples
+*.csv
+!examples/*.csv
